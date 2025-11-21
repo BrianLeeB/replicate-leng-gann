@@ -1,0 +1,2689 @@
+Revenue-Centered Delivery Time Presentation on
+Platforms: A Spatial Neural ODE Approach
+Junyu Cao*
+McCombs School of Business, The University of Texas at Austin. junyu.cao@mccombs.utexas.edu
+
+Yan Leng*
+McCombs School of Business, The University of Texas at Austin. yan.leng@mccombs.utexas.edu
+
+Hao Wang*
+IEOR, University of California, Berkeley. haowang013@berkeley.edu
+
+How can e-commerce platforms present predictive information to optimize revenue while managing uncertainty in dynamic predictions? Delivery time prediction is a prime example, where inaccuracies—whether
+early or late—impose asymmetric costs that affect customer satisfaction and platform profitability. This
+study formulates a new problem for optimal delivery time presentation, explicitly accounting for the penalties of early and late deliveries through a revenue-centered loss function. To tackle the unique challenges
+of sporadic and episodic orders on spatial networks in this problem, we propose the Strategic Spatial Neural Ordinary Differential Equation (S2 -ODE) model, which incorporates continuous-time dynamics on spatial networks. Using real-world data from RiRiShun Logistics (RRS), a leading home appliance delivery
+provider in China, we demonstrate that S2 -ODE reduces revenue losses by 38.9% to 75.4% compared to
+state-of-the-art benchmarks in dynamic prediction, yielding savings of $0.41 to $0.53 per order. Moreover,
+our revenue-centered loss function achieves an additional reduction in revenue losses by 36.6% to 82.2%,
+translating to savings of $0.43 to $1.00 per order. We analyze revenue impact of dynamic spatial network
+information and continuous-time modeling, highlighting their roles in mitigating revenue losses. This work
+contributes to the platform, design science, and transportation research by introducing a revenue-centered
+problem formulation that aligns predictive models with business objectives, moving beyond traditional error
+minimization. Moreover, our model advances deep learning and spatio-temporal prediction through networkbased continuous-time modeling, enabling accurate and dynamic predictions for the irregular and sporadic
+observations typical of e-commerce platforms.
+Key words : information presentation; deep learning; spatio-temporal learning; ordinary differential
+equations; delivery time prediction
+
+1.
+
+Introduction
+
+In the digital economy, platforms like e-commerce and food delivery face a critical challenge: presenting predictive information, such as estimated arrival times, in ways that balance inherent uncertainty while optimizing revenue and customer satisfaction. Delivery time prediction exemplifies
+* All authors contributed equally.
+1
+
+2
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+this challenge, as prediction errors are unavoidable and impose asymmetric costs: overestimating
+delivery times (resulting in early delivery) can deter time-sensitive customers, reducing revenue
+in competitive markets, while underestimating delivery times risks dissatisfaction, compensation
+claims, and lost future business (Cui et al. 2024). These asymmetries highlight the need for strategies when formulating the prediction problem that not only address prediction accuracy but also
+explicitly account for the financial and reputational costs of errors when formulating the prediction
+problem itself.
+To maximize platform revenues under asymmetric costs, we formulate a novel problem that
+strategically optimizes the presentation of expected delivery times on e-commerce platforms. Unlike
+traditional accuracy-focused approaches, our model incorporates the asymmetric costs of early and
+late deliveries by calculating a critical quantile that balances these costs. This revenue-centered loss
+function allows platforms to tailor delivery time predictions to manage uncertainties and mitigate
+the financial impacts of these asymmetric losses, moving beyond conventional symmetrical loss
+functions (e.g., mean squared error) to achieve strategic revenue optimization.
+Managing prediction problem son these platforms becomes even more complex due to the sporadic and unpredictable nature of user interactions. Platform customers often engage with platforms
+on irregular schedules (Yin et al. 2022). For instance, on e-commerce platforms, some orders are
+placed within close time intervals, while others are highly sporadic, resulting in variability in the
+predictive power of historical data based on the timing of interactions. This variability is further
+compounded by operational factors such as route efficiency, resource availability, and the timing of
+order processing, which can cause delivery times to fluctuate significantly. In our analysis of delivery
+data from RiRiShun Logistics (RRS), a leading provider in China’s home appliance delivery sector,
+we observe that orders for home appliances are particularly sporadic (Figure 1a), primarily due
+to the infrequent purchase of large, durable goods compared to consumable items. The irregular
+pattern of order placements introduces significant variability in delivery times (Figure 1b), making
+it challenging to understand and model historical order dependencies.
+To address the challenges posed by sporadic and irregular order patterns and the complexities
+of network information, we introduce the Strategic Spatial Neural Ordinary Differential Equation
+(S2 -ODE), a framework that integrates spatial network structures with continuous-time dynamics. The spatial component of our model captures macro-level logistics networks, modeling how
+delivery centers influence one another and how their locations and connections make them susceptible to disruptions. From a temporal perspective, our model employs continuous-time predictions
+to effectively capture the sporadic temporal patterns in spatial dynamics. Unlike discrete-time
+approaches, such as recurrent neural networks commonly used in Information Systems (IS) and
+business research to model platform behaviors (Wang et al. 2023, 2022, Song et al. 2024), our
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+3
+
+model leverages continuous dynamics to account for time intervals between observations, dynamically modeling how the predicted time of a prior order influences subsequent orders. Moreover,
+S2 -ODE captures the time-dependent impact of delays in neighboring centers by modeling the
+decaying influence of such delays over time within a spatial network, providing a more accurate
+representation of delivery dynamics.
+We evaluate the performance of S2 -ODE using real-world data from the RRS platform, comparing
+it to established methods in spatio-temporal and delivery time prediction. Our model outperforms
+leading machine and advanced deep learning (DL) techniques for delivery time forecasting (Salari
+et al. 2022, de Araujo and Etemad 2021, Zhang et al. 2023), as well as two widely-used methods
+for temporal predictions (Kipf et al. 2018, Huang et al. 2021). Specifically, S2 -ODE reduces revenue
+loss by 38.9% ($0.27 less loss per order), 57.6% ($0.44 less loss per order), and 75.4% ($0.53 less
+loss per order) compared to the best benchmarks from July to September in 2019.
+This study provides new empirical insights into the revenue impact of key model design choices
+and data components in delivery time predictions. A central contribution is the development of an
+asymmetric revenue-centered objective function, which explicitly accounts for the differing costs
+of early and late deliveries. We demonstrate that conventional symmetric loss functions, such as
+mean-squared error, lead to significantly higher revenue losses—ranging from 61.18% to 141.48%
+(equivalent to $0.43 to $1.00 per order)—compared to our proposed S2 -ODE model. Additionally,
+we highlight the importance of integrating network and dynamic data into predictive models. Incorporating network data reduces revenue losses by 3.06% to 6.92% ($0.03 to $0.05 per order), while
+leveraging dynamic temporal information proves even more critical, yielding reductions of 14.56%
+to 37.48% ($0.10 to $0.29 per order). Excluding the continuous-time component or failing to differentiate between origin and destination centers results in substantial revenue losses, emphasizing
+the critical role of these design choices in optimizing prediction accuracy and financial outcomes.
+Our study makes three key contributions. First, we contribute to the platform, IS, and DL
+literature by addressing a critical challenge in managing dynamic predictions: determining optimal
+delivery time estimates that account for the asymmetric costs of early and late deliveries. By
+framing this as a revenue-centered optimization problem, we offer practical solutions that move
+beyond conventional symmetric loss functions, such as mean-squared error, which fail to capture the
+financial and reputational impacts of prediction errors. This formulation emphasizes the importance
+of aligning predictive objectives with business realities, providing actionable insights for platforms
+to strategically present information that balances customer satisfaction and revenue.
+Second, we contribute to the dynamic and spatiotemporal prediction literature by introducing
+a model that integrates continuous-time dynamics within spatial networks. The S2 -ODE is specifically designed to address the challenges posed by sporadic and episodic observations on platforms,
+
+4
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+effectively capturing the temporal evolution of delivery systems. By leveraging continuous-time
+modeling, it surpasses traditional discrete-time approaches in representing irregular temporal patterns and spatial dependencies. Moreover, S2 -ODE is versatile and can be applied to other dynamic
+prediction problems where irregular temporal patterns and network interactions are critical, such
+as consumer social interactions on platforms. To the best of our knowledge, this is the first DL
+model in platforms and transportation research to incorporate continuous-time prediction within
+spatial networks.
+Third, our study provides valuable insights into the importance of incorporating asymmetric
+costs for platforms and socio-technical systems. Addressing the unequal costs of early and late
+deliveries significantly reduces revenue losses, outperforming conventional symmetric loss functions
+like mean-squared error, which increase losses by up to 141.48%. By integrating dynamic temporal,
+spatial, and network-based data, our approach further minimizes losses—dynamic information
+reduces losses by up to 37.48% ($0.29 per order), while network data achieves reductions of up to
+6.92% ($0.05 per order). Our findings also highlight notable spatial disparities in revenue losses
+across delivery networks in China. Southern and inland regions face higher losses due to logistical
+inefficiencies, while coastal and northern regions benefit from operational advantages, leading to
+lower losses. These results underscore the importance of accounting for regional variations and
+integrating diverse data sources to enhance platform decision-making and operational resilience.
+The remainder of this paper is organized as follows: Section 2 reviews the relevant literature.
+Section 3 introduces our problem formulation and presents the architecture of S2 -ODE. In Section 4,
+we evaluate the performance of our method and analyze the revenue impact of added data sources
+and model components. Finally, Section 5 concludes.
+
+2.
+
+Related Work
+
+Our paper contributes to the service time prediction literature, as well as the design science literature in IS that develops new Graph Neural Networks (GNNs) and deep learning (DL) more
+broadly in diverse domains.
+2.1.
+
+Graph Neural Networks and Deep Learning
+
+DL methods have been adopted across diverse problem domains with highly competitive performance. The efficacy has been demonstrated in various fields such as recommender systems (Li and
+Tuzhilin 2024, Unger et al. 2021, Leng et al. 2024, Li et al. 2023, Bauman and Tuzhilin 2022,
+Bauman et al. 2024), customer and data acquisition (Song et al. 2024, Wang et al. 2024), assortment planning (Gabel and Timoshenko 2022), demand estimation (Adam et al. 2023, Chen et al.
+2023a, Zhang et al. 2024b), consumer behavior predictions (?Ma et al. 2024, Macha et al. 2024,
+Sun et al. 2022, Yang et al. 2023), newsvendor problems (Han et al. 2023), and healthcare (Zhang
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Figure 1
+
+5
+
+(a) Placed time
+(b) Delivery time
+Irregular orders and within-day variations. Figure (a) displays the order placement times for home
+
+appliances across different hours of the day. Each color represents a different date and time range, indicating that
+data was collected over multiple days and at various times. Figure (b) presents the delivery time for orders placed
+at different hours of day.
+
+et al. 2024a, Xie et al. 2021). We refer the reader to Samtani et al. (2023) for a review of DL in IS
+research.
+Our framework is designed based on GNNs integrated with Ordinary Differential Equations
+(ODE). GNNs, as reviewed by Bronstein et al. (2021) and Zhou et al. (2020), provide a valuable
+mechanism for modeling interdependencies in network systems. These networks operate directly
+on graph-structured data, iterating to update each node’s hidden state by aggregating the features
+of its neighbors.
+GNNs have been widely applied to different problems. For example, Tian et al. (2022) uses GNNs
+to learn dynamic stock graphs to incorporate temporal and graph attention mechanisms. Aligned
+with our research focus on transportation systems, Kim et al. (2024) designs a learning-based
+separation heuristic algorithm with a GNN to solve vehicle routing problems. Yu et al. (2017)
+proposes a spatio-temporal graph convolutional network, which is a deep-learning framework based
+on a graph structure to solve the time series prediction problem in the traffic domain. Wang et al.
+(2022) presents a deep learning model for urban mobility prediction, forecasting passenger flows
+between city regions using an origin-destination matrix.
+While the above-mentioned studies have concentrated on discrete-time systems, Huang et al.
+(2020) and Huang et al. (2021) have focused on general continuous system dynamics, particularly
+generic interacting systems without adjusting to domain-specific characteristics. Closely related
+to our work, Zhou et al. (2021) and Fang et al. (2021) study a traffic flow prediction problem
+using neural ODEs. Unlike DNNs used in time series modeling, such as Recurrent Neural Networks
+(RNNs), which require observations at discrete times, the neural-ODE-based model can handle
+
+6
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+data collected at arbitrary times. In this work, we adopt a neural-ODE-based approach to deal
+with continuous spatial-temporal dynamics.
+Our work stands apart from prior studies in three key ways. First, we move beyond the conventional focus on prediction accuracy to address the strategic presentation of delivery times under
+asymmetric costs of early and late deliveries. Rather than solely minimizing prediction error,
+our objective is to reduce revenue losses by aligning delivery time estimates with the platform’s
+financial and operational goals. Second, our model introduces a novel approach to continuoustime prediction, effectively accommodating the sporadic and irregular nature of user interactions
+while capturing complex intertemporal dynamics. By modeling time as a continuous variable, we
+address limitations of discrete-time methods in representing sporadic events and irregular observation intervals. Third, we highlight the critical role of spatial network information in understanding
+macro-level logistics structures. Our approach models the interdependencies between delivery centers, capturing how disruptions and delays propagate across the network. This enables a more
+holistic representation of temporal and spatial dynamics, enhancing both the accuracy and utility
+of delivery time predictions.
+2.2.
+
+Delivery Time Prediction on E-Commerce Platforms
+
+Our paper contributes to the literature on delivery time prediction for e-commerce platforms by
+introducing machine learning methodologies designed to handle continuous-time prediction with
+irregular patterns of customer interactions. Closely related to our paper, some studies focus on
+the specific context of predicting the delivery time. For example, de Araujo and Etemad (2021)
+investigates the application of deep learning (specifically, convolutional neural networks) to address
+a real-world last-mile parcel delivery time prediction problem. Their method adopts an origindestination (OD) formulation, where only the start and end delivery points are provided, without
+detailed route information. In contrast, our framework incorporates detailed information about the
+delivery network. Salari et al. (2022) applies and extends tree-based models to generate distributional forecasts to predict the distribution of order delivery time and set promised delivery time
+to customers in a cost-effective way. Wu and Wu (2019) proposes a spatial-temporal sequential
+neural network model that considers multiple factors including the sequence of the latest route,
+the regularity of the delivery pattern, and the sequence of packages to be delivered. More recently,
+Zhang et al. (2023) presents a heterogeneous hypergraph neural network, where hyperedges represent orders and nodes represent order attributes for estimating package arrival time. This approach
+can better capture the high-order interactions within orders and attributes and better exploit the
+graph-structured knowledge. Other studies that leverage machine learning techniques to enhance
+delivery time predictions (Chen et al. 2023b, Ruan et al. 2022, Li et al. 2021).
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+7
+
+While the aforementioned works focus on achieving the most accurate predictions of service
+time, our approach takes a revenue-centered perspective, strategically displaying delivery times to
+minimize revenue loss. Furthermore, none of the aforementioned works have studied the continuous
+dynamical systems in delivery time, despite strong indications of nonstationarity and sporadic
+patterns in the real data, such as that from RRS (as demonstrated in Figure 1).
+
+3.
+
+Strategic Spatial Neural Ordinary Differential Equation
+
+In this section, we present our problem setup in Section 3.1 and introduce the architecture of S2 ODE in Section 3.2, which comprises three main steps: (1) constructing dynamic and static graphs
+(Section 3.3), (2) encoding the initial states of delivery centers and routes (Section 3.4), and (3)
+using an ODE-based generative model and decoder to predict order delivery times (Section 3.5).
+3.1.
+
+Problem Setup: Strategic Information Presentation on E-Commerce Platforms
+
+We formulate an optimization problem for the presentation of expected delivery times on ecommerce platforms. Our model is motivated by the operations of RRS logistics in China, which
+have developed a standardized and intelligent logistics platform (Guo et al. 2021).
+The system is modeled as a dynamic network in a continuous-time setting, comprising N distribution centers and K orders. Each center can function as either the origin or the destination
+center, so the network underlying this dynamical system is directional. Our input includes dynamic
+features of the centers and the weights, which are the delivery time of each route that depict the
+interactions between each pair of centers that vary over time.
+Delivery time prediction is a fundamental problem for all e-commerce platforms. Presenting
+information based solely on accuracy is not always optimal, especially when the consequences of
+overestimation and underestimation are asymmetrical. In such cases, an asymmetric loss function
+is more appropriate, allowing for the strategic adjustment of information revealed to customers to
+minimize overall costs. Strategic information revelation is particularly relevant in scenarios where
+the stakes of being too early or too late differ significantly, such as in delivery time predictions.
+The delivery time of the order k placed at time t that will be delivered from origin i to destination
+t
+j, denoted by Yk,j→i
+, is highly uncertain1 . When the customer places the order, the platform
+t
+t
+provides an expected delivery time ŷk,j→i
+to the user. Suppose the true delivery time is yk,j→i
+. If
+t
+t
+t
+t
+ŷk,j→i
+≥ yk,j→i
+, meaning there is a delay in delivery, a cost of cd (ŷk,j→i
+− yk,j→i
+) is incurred, which
+
+reflects a decrease in customer retention rates, an increase in return rates, and negatively impacts
+revenue (Cui et al. 2024). Conversely, if the unexpected time is less than the actual time, implying
+1
+
+We use capital letters to represent random variables.
+
+8
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+t
+t
+t
+t
+an early arrival, ŷk,j→i
+≤ yk,j→i
+, the platform faces a potential revenue loss ce (yk,j→i
+− ŷk,j→i
+)
+
+because the promise of later delivery could have decreased profits in a competitive market2 .
+Given these considerations, an e-commerce platform must carefully optimize the estimated delivery time it reveals to the customer for each order k. The objective is to determine the optimal
+t
+expected delivery time ŷk,j→i
+that should be presented to the user. Therefore, we consider the
+
+optimization problem for each order k:
+min
+
+t
+ŷk,j→i
+
+
+
+t
+t
+t
+t
+E cd (ŷk,j→i
+− Yk,j→i
+)+ + ce (Yk,j→i
+− ŷk,j→i
+)+ .
+
+(1)
+
+This model accounts for the asymmetric costs associated with being too early or too late, which
+share the same structure as the newsvendor problem3 (Qin et al. 2011).
+Recent studies have applied machine learning techniques to tackle the data-driven newsvendor
+problem to determine the optimal inventory level (Levi et al. 2007, Ban and Rudin 2019, Feng et al.
+2023, Levi et al. 2015). For instance, Han et al. (2023) approaches this problem using a one-step,
+distribution-free, nonparametric deep neural network (DNN) method. In our work, however, we
+examine this optimization challenge in a distinct context: predicting delivery times within a delivery
+network. This context necessitates accounting for network-specific information—particularly, how
+nodes within the network influence one another. In addition, given the typically sporadic and
+episodic nature of online orders, where delivery times need to be displayed immediately upon
+order placement, a continuous-time framework is essential for accurate modeling. While existing
+newsvendor approaches cannot effectively handle complex, high-dimensional network information,
+our method leverages dynamic spatial network data within a continuous-time modeling framework.
+This approach captures location-based dependencies, enhancing decision-making by accounting for
+interactions across the network.
+The optimal disclosure strategy does not necessarily involve providing the most accurate prediction in terms of minimizing squared error. Instead, the platform should present the delivery
+time that corresponds to the critical quantile α = ce /(cd + ce ). When cd = ce , presenting the most
+accurate prediction on the delivery time becomes an optimal strategy. For example, if the cost of a
+delay is significantly higher than the potential revenue loss from early delivery, the platform should
+strategically display a longer delivery time compared with the expected delivery time. Conversely, if
+the potential revenue loss from early delivery outweighs the delay cost, the platform should present
+2
+
+The costs associated with early and late delivery differ across businesses and can typically be estimated using
+methods such as the difference-in-differences identification strategy (Cui et al. 2024).
+3
+
+The newsvendor problem determines the optimal order quantity that maximizes expected profit or minimizes
+expected costs with uncertain demand. In that context, cd is the overstock cost and ce is the understock cost; Y is
+the observed demand. The decision-maker needs to determine the optimal inventory level y to minimize the expected
+cost.
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+9
+
+a more optimistic prediction. As such, Equation (1) maximizes the platform’s expected revenue
+through optimal information disclosure.
+Figure 1 demonstrates the highly irregular nature of time intervals between consecutive orders
+for the home appliances market. This episodic order placement is a common phenomenon observed
+across various online platforms, including major e-commerce sites like Amazon and JD.COM,
+as well as digital marketplaces such as video game platforms. These platforms often experience
+sporadic and unpredictable order or consumption patterns. For instance, on digital platforms, the
+consumption of digital content can be significantly influenced by relevant real-world events due
+to the virtual nature of the content, so the consumption activities often occur at irregular time
+intervals (Yin et al. 2022). We introduce the preliminary concepts about Ordinary Differential
+Equations (ODEs) in Appendix B, which serve as the building blocks to model the temporal
+dependencies in the order delivery time of the logistics systems.
+3.2.
+
+Architecture of S2 -ODE
+
+Our framework, named Strategic Spatial Neural Ordinary Differential Equation (S2 -ODE), builds
+upon first-order ODEs, which describe the state evolution for a set of latent dependent variables
+over continuous time. An ODE typically associates each object with a latent variable and the
+trajectories of each object over time. We define the ODE of the delivery center on the delivery
+route graph G because neighboring centers can affect each other’s delivery time. For example, if
+there is a delay in neighboring centers due to bad weather, it may result in a delay for the focal
+center. Graph-ODE can effectively capture how historical observations on the focal and neighboring
+centers affect the current observation.
+Next, we formally introduce our model, which is designed to capture the dynamic and spatial
+complexities of delivery systems using a continuous multi-center framework with evolving interaction graphs. The architecture flow is illustrated in Figure 2 and proceeds as follows. The process
+begins with inputting features of distribution centers (DCs), inverse distance, and delivery time
+between DCs. Temporal graphs are then constructed to capture the relationships between DCs over
+time. The initial state of the DCs and routes is generated using GNN and temporal self-attention
+mechanisms, followed by solving ODEs to model the dynamics of DCs and routes. The dynamics,
+along with extra features of the orders, are combined to predict the delivery time, resulting in the
+final output, that is, the optimal presentation of the delivery time of the orders.
+The generative framework underpinning this architecture is built upon a variational auto-encoder
+and consists of three jointly trained components, as shown in Figure 3:
+• An encoder with parameter θ that infers the latent initial states for the origin distribution
+
+center and destination distribution center, considering the historical average delivery time;
+
+10
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Figure 2
+
+Simplified architecture flow.
+
+• A generative model characterized by three coupled ODE functions for (1) origin center dynam-
+
+ics, (2) destination center dynamics, and (3) inter-center relationships respectively, with the goal
+of learning the latent dynamics of the delivery system;
+• A decoder equipped with parameter ϕ generates the order-level delivery time based on the
+
+decoding likelihood determined by the latent states of time t.
+3.3.
+
+Step 1: The Construction of Dynamic and Static Graphs
+
+We first construct three types of graphs containing different information sources: dynamic graphs of
+delivery routes, static graphs between destination centers, and static graphs between origin centers,
+which are denoted by G D , G SDes , and G SOri , respectively. Here, the superscript D stands for dynamic
+while S· stands for static; Ori stands for origination center while Des stands for destination center.
+For the dynamic graph, we define the snapshots of the average delivery time among the distribution centers graph as G D = {G 1,D , G 2,D , ..., G T,D }. Each G t,D = (V , E t,D ) corresponds to the
+interaction graph arriving at time t, where V denotes the set of N distribution centers and E t,D
+represents the set of edges that exist if and only if there is a delivery route at time t. We let At,D
+denote the weighted adjacency matrix of graph G t,D , where the corresponding (j, i) entry is the
+D
+average delivery time from origin j to destination i arriving at time t, denoted as wj(t)→i(t)
+∈ R.
+
+Note that the edges are asymmetric: the average delivery times differ depending on which node is
+the origin and which is the destination.
+For static graphs G Sχ = (V , E Sχ ) where χ ∈ {Ori, Des}, the edge belongs to E Sχ if and only if the
+distance between centers within type-χ centers is below a specified threshold (e.g., 300 km). We
+use ASχ to denote the weighted adjacency matrix of G Sχ . The entries of each matrix, represented
+S
+
+χ
+by wj→i
+∈ R, are the inverse distance between center j and i with type-χ centers.
+
+3.4.
+
+Step 2: Encoder for Initial States of the Delivery Centers and Delivery Routes
+
+Let X = {X 1 , ..., X T } denote features of centers at time 1 ≤ t ≤ T , which is the delay rate of orders
+and the total number of orders processed during the past 24 hours in our context. Given the
+snapshots of the graph among objects G , the encoder firstly computes a posterior distribution of
+
+latent initial states for each center: qϕ zi0,χ |G , χ ∈ {Ori, Des}, from which the initial state for center
+i, denoted as zi0,χ , is sampled. These latent initial states, zi0,χ , capture the essential characteristics
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Figure 3
+
+11
+
+Framework architecture.
+
+and historical context of each center, providing the model of each center’s starting point in the
+dynamic system. In this context, “initial states” refer to the initial conditions of the delivery
+centers’ dynamics. These states are important as they capture the foundational characteristics
+
+12
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+and operational baselines from which each distribution center commences its activities within the
+network.
+The encoder’s design acknowledges the intrinsic coupling and mutual dependencies prevalent
+among distribution centers, which are manifested through directed weighted edges within graph G .
+We compute the probability distributions of the delivery time for all distribution centers simultaneously in the encoder by considering both their trajectories and the dynamic graph among them.
+Based on the latent initial states for all nodes, the model proceeds to generate the latent initial
+states for edges, utilizing the previously inferred node initial states as a foundation. This methodology leverages the complex spatio-temporal interdependencies of these systems by constructing a
+temporal graph to effectively encode these patterns, rather than relying on RNNs to independently
+encode temporal patterns for each entity (de Araujo and Etemad 2021).
+In dynamic graphs, we first model how a directed temporal edge affects the focal center’s latent
+representation in Eqn. (2). This step preserves the autoregressive nature of each delivery center
+because the historical states of a center may affect its future states. (see Figure E2 in Appendix E.1
+d
+as an example). We use hχ,l
+j(t) ∈ R to represent the latent representations of j with type-χ at
+
+timestamp t for layer l where χ ∈ {Des, Ori}. A transformer is used to add positional encoding to
+the focal node at timestamp t. Following this, we apply a nonlinear transformation on top of the
+Des,1
+linear transformation of the focal center to generate the time-dependent message. To start, hj(t)
+
+is the latent embedding in the first layer of j and is a linear transformation of the input data Xjt ,
+which is the j’s row of X t . We define the nonlinear transformation specifying how the delivery
+center evolves from hχ,l−1
+to ĥχ,l−1
+with respect to the temporal gap ∆t = t − t′ :
+i(t)
+i(t)
+
+h
+i
+χ,l−1
+ĥχ,l−1
+=
+σ
+W
+h
+||
+∆t
++ T E(∆t),
+1
+i(t)
+i(t)
+
+for χ ∈ {Des, Ori},
+
+(2)
+
+where W1 ∈ Rd×(d+1) the parameter learned from the deep learning layer and σ(·) is a
+
+nonlinear transformation function. Here, T E(∆t)2i = sin ∆t/100002i/d and T E(∆t)2i+1 =
+
+cos ∆t/100002i/d . Sinusoidal and cosine functions are utilized for temporal encoding to capture
+the cyclical and periodic nature of delivery time within the dynamic delivery network. This choice
+is motivated by the inherent periodicity, making them ideally suited for modeling systems that
+exhibit recurrent behaviors over time, a characteristic often observed in logistical and delivery
+operations. Furthermore, the continuous differentiability of sinusoidal and cosine functions facilitates efficient optimization during model training. Their ability to encode time in a continuous
+manner, rather than discrete, allows for the representation of temporal dynamics, preserving the
+temporal order and duration between events without imposing fixed time steps. Sinusoidal and
+cosine functions for temporal encoding have been shown to be effective in various fields such as
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+13
+
+signal processing and neural network design, enhancing models’ ability to process long sequences
+and encode frequency details effectively (Huang et al. 2020, Russ 2006).
+We next discuss how temporal edges influence the latent representation of a focal center. The
+spatial dependencies between distribution centers are quantified by incorporating the average delivery time from the previous time step, t, into the attention scores. This design choice is motivated by
+the rationale that the proximity in delivery time between two centers significantly influences their
+importance in the prediction of latent states and, by extension, the future delivery time of a focal
+center. Specifically, a shorter average delivery time between two distribution centers increases the
+weight or importance assigned to these centers in the predictive modeling process. This is because
+shorter delivery time are indicative of a stronger spatial relationship or dependency, which is a
+critical factor in accurately forecasting the latent states and subsequent delivery times.
+To learn a representation for each distribution center within the directed dynamical delivery
+system, we propose an attention-based spatial-temporal GNN that attends over “neighbors” of a
+node. In G SOri and G SDes , neighbors are defined as those origin/destination distribution centers that
+are within a distance of no more than a threshold (e.g., 300km). The importance is represented as
+S
+
+,l
+
+Ori
+ej(t)→i(t)
+as follows:
+
+
+h
+i
+
+SOri ,l
+S
+SOri SOri
+Ori,l−1
+ej(t)→i(t)
+= (bSOri )T LeakyReLU W2 Ori ĥOri,l−1
+||
+ĥ
++
+W
+w
+3
+j→i
+j(t)
+i(t)
+
+
+SOri ,l
+SOri ,l
+αj(t)→i(t)
+= softmaxi ej(t)→i(t)
+.
+
+(3)
+(4)
+
+The attention score is computed by the scores based on the representation of the origin (ĥOri,l−1
+).
+j(t)
+This attention function is tuned according to two types of attention layers, including the original
+static layer (Vaswani et al. 2017) and a dynamical and more expressive attention system (Brody
+et al. 2022).4 To ensure proper normalization of these attention scores across all neighbors of a
+given center i, we employ a softmax function. The softmax operation ensures that the attention
+S
+
+,l
+
+Ori
+scores, αj(t)→i(t)
+, across all neighbors, sum up to 1, thus providing a probabilistic interpretation of
+
+the neighbors’ influence on the focal center. The softmax function is applied in Eqn. (4).
+Similarly, in G D , in addition to the destination centers that are within a distance of no more
+than a threshold, neighbors include distribution centers connected by a delivery route. Since certain
+centers have more predictive power than others for a focal center, the attention mechanism aims
+to learn the importance of these relationships. Here eD,l
+j(t)→i(t) denotes the encoded influence of the
+delivery time between centers j and i from the attention score calculated in Eqn. (6):
+
+
+h
+i
+
+SDes ,l
+S
+SDes SDes
+Des,l−1
+||
+ĥ
+αj(t)→i(t)
+= softmaxj (bSDes )T LeakyReLU W2 Des ĥDes,l−1
++
+W
+w
+,
+3
+j→i
+j(t)
+i(t)
+
+
+h
+i
+
+D,l
+Des,l−1
+D
+αj(t)→i(t)
+= softmaxi (bD )T LeakyReLU W2D ĥDes,l−1
+||ĥi(t)
++ W3D wj(t)→i(t)
+,
+j(t)
+4
+
+(5)
+(6)
+
+This mechanism is more expressive because it addresses the limitation of traditional attention: the ranking of
+attention coefficients is shared across all nodes in the graph and is not conditioned on the focal node.
+
+14
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+S
+
+S
+
+where bD , bSχ ∈ Rd ; ·∥· denotes the concatenation of two vectors; W2D , W3D , W2 χ and W3 χ are
+unknown parameters; LeakyReLU(·) is a monotonic nonlinear transformation.
+Once obtaining the attention score, we further calculate the latent representation of node i for
+layer l, using representations of not only the focal node i (Eqn. (2)) but also those of neighboring
+nodes in layer l − 1:
+Des,l−1
+hDes,l
++σ
+i(t) =hi(t)
+
+
+
+X
+
+h
+i
+SDes ,l
+D,l
+Des Des,l−1
+W6 αj(t)→i(t)
+× W5Ori ĥOri,l−1
+||
+α
+×
+W
+ĥ
+,
+4
+j(t)
+j(t)→i(t)
+i(t)
+
+(7)
+
+j(t)∈Ni(t)
+
+where Eqn. (7) captures the influence from neighbors. For the node j in layer l, we have
+ X
+
+SOri ,l
+Ori,l−1
+Ori Ori,l−1
+hOri,l
+=h
++
+σ
+α
+×
+W
+ĥ
+,
+4
+j(t)
+j(t)
+j(t)→i(t)
+j(t)
+
+(8)
+
+i(t)∈Nj(t)
+
+where W4χ , W5χ and W6 are the parameters learned from the deep learning layer, and Ni(t) is the
+set of neighborhoods of node i(t) in graph G .
+Finally, we stack L layers to get the final representation for the node i, which is hχi(t) = hχ,L
+i(t) .
+We use a self-attention mechanism5 to generate a sequence representation for each center, which is
+subsequently used to calculate the posterior distribution for the latent center’s initial state. This
+mechanism focuses on generating a comprehensive sequence representation for each node, which is
+crucial for accurately estimating the posterior distribution of the latent center’s initial state.
+We let zit,Ori and zit,Des represent the latent dynamics of the original and destination centers at
+t,Ori−Des
+timestamp t, respectively. Moreover, zj→i
+is the latent dynamics of the delivery route j → i.
+
+When t = 0, zi0,χ , χ ∈ {Ori, Des} is the initial latent state of center i. Based on the initial states of
+0,Ori−Des
+the origin and destination, we can then compute the initial states of the delivery route zj→i
+.
+
+The initial states are given by
+
+
+
+
+zi0,χ ∼ P zi0,χ ≈ qϕ zi0,χ | G ∼ N µz0,χ , σz0,χ ,
+i
+i
+ 0,Ori 0,Des 
+0,Ori−Des
+zj→i
+= f 2 z j ∥ zi
+,
+
+(9)
+(10)
+
+
+where ϕ = {(µz0,χ , σz0,χ ), χ ∈ {Ori, Des}, i ∈ V}. In Eqn. (9), we define qϕ zi0,χ | G as the postei
+
+i
+
+rior distribution, in which zi0,χ is sampled from a Normal distribution, with µz0,χ , σz0,χ = f1 (uχi )
+i
+
+i
+
+being a function of uχi . Here, uχi is an aggregation of weighted observations across the sequence,
+designed to contain important features and temporal dependencies among nodes. Specifically, uχi
+is obtained by taking the average of node representations and applying a nonlinear transformation
+ P
+
+
+
+P 
+uχi = N1 t σ (bχi )T ĥχi(t) ĥχi(t) , and bχi = tanh N1 t ĥχi(t) W7 , where W7 is the hidden weight
+matrix, tanh(·) is a hyperbolic tangent transformation and ĥχi(t) = hχi(t) + T E(∆t). In Eqn. (10),
+the relationship between the hidden states of the delivery route and its origin and destination is
+captured by f2 : R2d → Rd .
+5
+
+Self-attention mechanism offers improved parallelization compared to traditional recurrent models like RNN and
+LSTM, enabling faster training and addressing the issue of vanishing/exploding gradient in such models.
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+3.5.
+
+15
+
+Step 3: ODE Generative Model and Decoder for Order Delivery Time
+Optimization
+
+Once the latent initial states for nodes and edges are computed, the next step is to establish
+the ODE that describes the dynamics of the delivery system. In multi-center dynamical systems,
+the latent node and edge states evolve concurrently over time. For example, consider a center
+that experiences delays due to a large volume of orders. This delay would consequently affect
+the delivery time to its destinations and may further propagate to other centers. To address such
+scenarios, we introduce coupled ODE functions for edges and nodes to mathematically capture the
+interconnected dynamics.
+t,Ori−Des
+We first transform the latent state of edge zj→i
+to a scalar, and define Qt ∈ RN ×N as a matrix
+
+where the corresponding (j, i) entry is
+t,Ori−Des
+Qtji = f3 zj→i
+
+
+
+t
+where f3 : Rd → R. Define D t as a diagonal matrix where Djj
+=
+
+(11)
+t
+i∈Ni(t) Qji that sums over the
+t
+t −1 t
+
+P
+
+neighbors of j. To normalize Qt by the message passing from neighbors, we define Q̃ = (D ) Q .
+Next, we construct the system dynamics on latent states at both the center level and delivery
+route level. Let Z0 = [Z0,Ori ∥Z0,Des ] ∈ RN ×2d be the matrix of latent states for all nodes, serving
+separately as the origin and the destination centers, and let Zt,χ = {zit,χ }i∈V represent the latent
+state for the delivery center with type-χ at time t. The latent state of the delivery route at time
+t,Ori−Des
+step t is represented by zj→i
+. The delay spreads through the delivery network, so similar to the
+
+epidemic model (Beckley et al. 2013), the change rate of the latent state for the delivery center is
+proportional to the delay diffusion from neighbors and the self-delay recovery rate:
+
+
+dZt,χ
+=
+σ Q̃t Zt,χ Wz
+−
+Zt,χ
+(delivery center)
+|{z}
+dt
+|
+{z
+}
+self delay recovery
+
+(12)
+
+delay diffusion from neighbors
+
+where Wz ∈ Rd×d is the weight matrix; σ(·) is a Gaussian Error Linear Unit activation function.
+For the delivery route, the change rate of the latent state is determined by both the origin and
+destination-dependent latent states, as well as the route-dependent latent state, so the ODE for
+the delivery route is:
+t,Ori−Des
+dzj→i
+=
+dt
+
+f4
+|
+
+ t,Ori t,Des 
+zj ∥ zi
+{z
+}
+
+origin/destination-dependent latent state
+
++
+
+
+t,Ori−Des
+f5 zj→i
+|
+{z
+}
+
+(delivery route)
+
+(13)
+
+route-dependent latent state
+
+where f4 : R2d → Rd is a function that transforms the concatenation of two nodes to the latent state
+of their corresponding edge and f5 : Rd → Rd accounts for the self-evolution of the temporal edges.
+Finally, we use the following model to estimate the order-level prediction time, using the latent
+t,Ori−Des
+states at the route level zj→i
+, as well as the order-level information. In this model, we have the
+
+16
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+extra feature information of order k sent from node j to node i at time t, including the quantity of
+t
+products, SKU, and SKU features, denoted as ξk,j→i
+. Finally, we can obtain the estimated delivery
+
+time of the order k:
+t,Ori−Des t
+t
+ŷk,j→i
+= f6 (Wy zj→i
+, ξk,j→i ),
+′
+
+(14)
+
+′
+
+where Wy ∈ Rd×d is the learnable weights; the function f6 : R(d +d2 ) → R predicts the delivery time
+t
+based on the order-level information ξk,j→i
+and the latent states of the edge between origin j and
+
+destination i.
+After constructing the prediction model for delivery time, we proceed with the joint training of
+the encoder, generative model, and decoder. Define the loss function, which we call the revenuebased reconstruction loss, as follows:
+ℓ(θ, ϕ) = −
+
+1
+
+X 
+
+|Ktrain | k∈K
+
+− KL
+
+N
+Y
+
+t
+t
+ce (ŷk,j→i
+− yk,j→i
+)+
+
+2
+
+2 
+
+t
+t
++ cd (yk,j→i
+− ŷk,j→i
+)+
+
+train
+
+!
+qϕ
+
+zi0,χ | G
+
+
+
+∥P Z
+
+0
+
+
+
+,
+
+i=1
+t
+where yk,j→i
+denotes the true delivery time of order k ∈ Ktrain ; θ and ϕ represent the model param-
+
+eters for the encoder and decoder, respectively, and Z0 is assumed to follow a standard normal
+distribution.
+We show in Appendix C that the revenue-based reconstruction loss ℓ(θ, ϕ) is an Evidence Lower
+Bound (ELBO) under some regularity conditions. In our designed framework, we train our model
+by minimizing the revenue-based reconstruction loss. This loss comprises two components: the first
+term represents the reconstruction loss measured by the mean squared error (MSE) of the delivery
+times for all training orders, as we discussed above, while the second term corresponds to the KL
+divergence.
+
+4.
+
+Results
+
+In this section, we conduct a comprehensive performance evaluation of our proposed methods
+against several state-of-the-art benchmarks from both the deep learning literature as well as the
+delivery time prediction literature. We also analyze the revenue impact of each model and data
+component to understand their implications for platform profitability and cost management.
+4.1.
+
+Experiment Setup
+
+RRS operates a logistics network organized into seven regions, each anchored by a national distribution center (DC) and supported by regional DCs (Guo et al. 2021). This study focuses on
+the three regions of North China, South China, and Southeast China, which collectively account
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+17
+
+for 57.1% of China’s population and 84.5% of total orders (Figure 4a). To reduce the graph size
+and address the large number of inactive DCs in the dataset, we analyze this subset. Each order
+includes three key types of information: (1) spatial details of origin and destination, (2) temporal
+details such as delivery time and the latest estimated delivery time, and (3) order-level details
+like product quantities and SKU features. Given the substantial volume of orders in the dataset,
+we focus on a manageable subset: the first 15 days of July, August, and September in 2019. This
+selection allows us to analyze seasonal trends and ensure sufficient data for robust training and
+evaluation.
+For each month, we use the orders in the first ζ1 = 10 days as training data, denoted as Ktrain ,
+and the orders in the following ζ2 = 5 days as the test data set. In July and August, there are 76
+delivery routes and 48 centers, which cover 277,761 and 281,866 orders, respectively. There were
+308,031 orders in September, which contain 75 delivery routes and 47 centers. In the RRS logistics
+network, the life cycle of an order starts from the entry into system processing (marked as XF ) to
+the final receipt by the customer (marked as QS ), including the transportation between the origin
+center and the destination center, and the end delivery from the last-mile hub to customers, see
+Figure 4b. To simplify the process of order delivery, we calculate the time between XF and QS as
+the true delivery time.
+The training process is described as follows. We split our data into a series of rolling time
+windows, each with (M1 + M2 ) orders. The initial ten orders within each window are used to
+learn the initial latent states Z0 . The dependency relationship with the subsequent M2 orders6
+is used to learn the dynamics through the generative model7 . More specifically, we first run the
+
+encoder to compute the posterior distribution of qϕ zi0,χ | G for each center based on the initial
+
+ten orders across all rolling time windows. From qϕ zi0,χ | G , we sample the latent center initial
+state zj0,Ori and zi0,Des from this posterior distribution, and compute the initial states for the edges
+
+
+0,Ori−Des
+zj→i
+= f2 zj0,Ori ∥zi0,Des , where f2 (·) is defined in Eqn. (10). Next, we run the generative model
+defined by the ODE functions on the node and edge levels, using Eqns. (12) and (13) to compute
+the latent states for predicted nodes and edges in the future. Finally, in Eqn. (14) we run the
+decoder to compute the mean of each decoding distribution, through which to predict the delivery
+t
+time at the order level ŷk,j→i
+starting from the (M1 + 1)th orders in our datasets8 .
+
+6
+
+One can increase the batch size M2 to improve computation efficiency.
+
+7
+
+Due to the lack of sufficient histories for the first M2 orders in our training data, they are excluded from the loss
+function calculation.
+8
+
+In our experiments, we take M1 = 10, and M2 = 5.
+
+18
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Figure 4
+
+(a) Map of China & three regions
+(b) Delivery process for RRS
+Illustration of the RRS Data. Three delivery regions and national centers in RRS logistics are
+
+presented in (a). The simplified delivery process for RRS is presented in (b) starting from XF (i.e., entry into
+system processing) and ending at QS (i.e., final receipt by the customer).
+
+4.2.
+
+Performance Evaluation
+
+To establish a context, we discuss the methods developed in the delivery time prediction literature,
+which we use as the benchmarks:
+• Regression Tree (Guo et al. 2022): This method utilizes a nonparametric regression approach
+
+to predict a target variable by employing binary recursive partitioning. It constructs a hierarchical
+tree of branching rules that capture nonlinear relationships within the data.
+• Quantile Regression (Sun et al. 2012): Unlike ordinary least square regression, which estimates
+
+the conditional mean of the response variable, Quantile Regression is employed to estimate the
+conditional quantiles of the response variable. This method is widely used for distribution modeling
+and provides robustness against outliers in response measurements.
+• Cost-sensitive Quantile Regression Forests (CQRF) (Salari et al. 2022): This method is an
+
+amalgamation of the previously mentioned techniques. It introduces a modification to the random
+forest algorithm by utilizing quantile regression to estimate conditional quantiles of the response
+variable at leaf nodes. This modification enables improved accuracy in capturing the distributional
+characteristics of the response variable.
+We next discuss the deep learning methods for delivery time predictions. We want to emphasize
+that while all the deep learning models in the comparison make node-level predictions, our approach
+provides predictions at the order level, which offers a more granular level of detail. Consequently,
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+19
+
+we adapt the objective functions to align with our prediction tasks for the deep learning models
+to ensure a more meaningful comparison.
+• Origin-Destination Travel Time Estimation (OD-TTD): We follow de Araujo and Etemad
+
+(2021) to use OD-TTE to model the temporal dependencies of prior deliveries, which was used to
+discover spatio-temporal patterns in OD displacements.
+• Neural Relational Inference (NRI) (Kipf et al. 2018): This model is a variational order encoder-
+
+based relation inference model. The encoder infers the static graph structure among nodes and the
+GNN-based decoder uses the inferred graph to predict the node features in the future. We adapt
+the reconstruction loss within the ELBO to be order-level predictions.
+• Heterogeneous HyperGraph Neural Network (H2 GNN) (Zhang et al. 2023): This model is a
+
+variation of inductive representation learning (GraphSAGE), which encodes the graph structure
+knowledge within orders and attributes into hyperedge embedding and node embedding. Here, each
+hyperedge represents an order and each node represents the attribute of order. It aims to capture
+the high-level interactions within orders and attributes using the hypergraph.
+• Coupled Graph ODE (CG-ODE) (Huang et al. 2021): This generative model learns the dynam-
+
+ics of nodes and edges with a graph neural network-based ODE. It learns two ODE functions for
+modeling the dynamics of edges and nodes based on their latent representations respectively. The
+original model utilizes discrete observations on both edges and nodes and makes discrete temporal
+predictions.
+To quantify the impacts of various delivery time presentation strategies on revenue, we take
+inspiration from the classical newsvendor problem. We use empirical revenue loss to compute
+the monetary losses associated with different estimated delivery times shown to customers. This
+function allows us to systematically evaluate the trade-offs between the risk of delivery delays and
+the negative customer reactions due to longer than expected delivery times. The empirical revenue
+loss is defined as
+revenue loss(cd , ce ) =
+
+X
+1
+t
+t
+ℓc (yk,j→i
+, ŷk,j→i
+)
+|Ktest | k∈K
+test
+
+where the check function (or pinball loss) is
+(
+t
+t
+cd (ŷk,j→i
+− yk,j→i
+)
+t
+t
+ℓc (yk,j→i , ŷk,j→i ) =
+t
+t
+ce (yk,j→i
+− ŷk,j→i
+)
+
+t
+t
+if yk,j→i
+< ŷk,j→i
+,
+
+otherwise,
+
+where the parameters ce and cd in the proposed loss function dictate the revenue loss in dollars
+attributed to late and early deliveries, respectively.
+From empirical data in Cui et al. (2024), in our experiments, the values for ce and cd have
+been set at $2.46 and $0.73, respectively9 . It is important to note, however, that these values are
+9
+It is reported in Cui et al. (2024) that one-day slower promise decreases profits by $2.46 per order. Cui et al. (2024)
+empirically estimates the effect of one-day later delivery on retention and return rate, given by -0.25% and 0.58% from
+
+20
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+not fixed and can vary depending on the specific context or operational framework of different
+platforms. Each platform may, based on its internal empirical experiences and customer feedback,
+opt for different values of revenue loss penalties to better align with its service delivery goals and
+customer satisfaction indices. This flexibility allows platforms to customize their strategy in a way
+that maximally reduces negative customer experiences and optimizes financial outcomes.
+In practical transportation scenarios, goods are often shipped in batches (Chen and Lee 2008).
+To account for this, we extend our experiments beyond the empirical asymmetric revenue loss
+function by introducing a batching transportation revenue loss function to simulate real-world
+logistics practices. For example, orders from the same neighborhood received at different times
+may be grouped and transported by a single vehicle. To reflect this batching process, we divide a
+day into three time blocks: 0–8 AM, 8–4 PM, and 4–12 AM. If the estimated delivery time and the
+actual delivery time fall within the same time block, the order is considered on time. Otherwise,
+the mismatch is measured as the number of time blocks separating the two, denoted by η. The
+revenue loss is then calculated as ce η/3 for late deliveries and cd η/3 for early deliveries, reflecting
+proportional penalties based on the timing deviation.
+Our S2 -ODE model consistently outperforms the best benchmarks across all months in terms of
+revenue loss per order, batching transportation revenue loss in Figure 5, and the Mean Absolute
+Percentage Error (MAPE) (detailed results in Table E3).
+Non-Batching Transportation Revenue Loss: per Order: In terms of revenue loss per
+order, S2 -ODE achieves the lowest values across all three months (Figure 5a). In September, our
+model achieves a revenue loss of $0.71 per order. The best benchmark, CG-ODE, incurs a loss
+of $1.24 per order, which is 75.4% higher than our model. The second-best benchmark, quantile
+regression from Sun et al. (2012), has a loss of $1.33 per order, 88.1% higher than S2 -ODE. In
+August, S2 -ODE shows a revenue loss of $0.76 per order. The best benchmark, quantile regression,
+shows a loss of $1.20 per order, 57.6% higher than our model. The second-best benchmark, CGODE, has a loss of $1.24 per order, 62.8% higher than S2 -ODE. In July, our model achieves a
+revenue loss of $0.70 per order. The best benchmark, NRI (Kipf et al. 2018), incurs a loss of $0.97
+per order, 38.9% higher than our model. The second-best benchmark, CG-ODE, records a loss of
+$1.11 per order, 58.5% higher than S2 -ODE.
+
+Batching Transportation Revenue Loss: For batching transportation revenue loss, S2 -ODE
+also demonstrates superior performance (Figure 5b). In September, our model achieves a batching
+cost per order of $0.71. The best benchmark, quantile regression, incurs a batching cost of $1.32
+per order, which is 86.21% higher than our model. The second-best benchmark, NRI, exhibits a
+their Table 5. Combining with the quantity-weighted average profit per order from their Table 1, we can compute
+× (0.0058 + 0.0025) = $0.73.
+potential profit loss, which is defined as 0.6×49.41+1.21×99.02+1.21×95.13
+1.21+1.21+0.6
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+21
+
+cost of $1.37 per order, 93.1% higher than S2 -ODE. In August, S2 -ODE achieves a batching cost per
+order of $0.76. The best benchmark, quantile regression, has a cost of $1.21 per order, 59.4% higher
+than our model. The second-best benchmark, NRI, yields a cost of $1.26 per order, 65.1% higher
+than S2 -ODE. In July, our model records a batching cost per order of $0.70. The best benchmark,
+NRI, incurs a cost of $1.03 per order, 47.3% higher than S2 -ODE. The second-best benchmark,
+CG-ODE, has a cost of $1.15 per order, 63.0% higher than our model.
+MAPE: Regarding prediction accuracy measured by MAPE, S2 -ODE consistently achieves the
+lowest errors across all months. In September, our model attains an MAPE of 31.7%. The best
+benchmark, NRI, attains an MAPE of 35.2%, while CG-ODE has an MAPE of 43.7%. In August,
+S2 -ODE achieves an MAPE of 32.9%. The best benchmark, NRI, indicates an MAPE of 37.5%,
+followed by DNN with an MAPE of 41.4%. In July, our model records an MAPE of 30.8%, outperforming the best benchmark, NRI, and the second-best, CG-ODE.
+
+(a) Non-batching transportation setting
+
+Figure 5
+
+(b) Batching transportation setting
+Revenue loss of benchmarks. We conduct pairwise t-tests to compare the revenue loss per order
+
+between our method and each benchmark metric. Statistical significance is denoted as follows: ∗ signifies p < 0.05,
+∗∗ signifies p < 0.01, ∗ ∗ ∗ signifies p < 0.001.
+
+22
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+4.3.
+
+Revenue Impact Analysis of the Revenue-Centered Loss Function
+
+We first perform a revenue impact analysis of our loss function, in comparison with the conventional
+symmetric loss function (i.e., MSE loss) (Section 4.3.1). We next demonstrate the effects of the
+loss function on the presented information about delivery time (Section 4.3.2).
+4.3.1.
+
+Revenue Analysis of the Empirical Asymmetric Revenue-centered and Sym-
+
+metric Loss Function. Figure 6 illustrates the significant revenue benefits of adopting an empirical asymmetric revenue-centered loss function over the symmetric MSE loss function, while maintaining the same model architecture. Table E4 in Appendix E shows that across all three months,
+the S2 -ODE model trained with the empirical asymmetric revenue-centered loss function consistently outperforms the model trained with MSE on both revenue-based metrics: non-batching loss
+at order level and batching transportation loss.
+The model trained with the asymmetric revenue-centered loss function achieves significantly
+lower revenue losses compared to the one trained with MSE. For instance, in July, the revenue
+loss with the asymmetric loss function is $0.70, compared to $1.13 with MSE—a 38.1% increase.
+Similarly, in August, the revenue loss decreases by 45.3%, from $1.39 with MSE to $0.76. In
+September, the improvement is even more pronounced, with a 58.9% reduction in revenue loss,
+dropping from $1.71 with MSE to $0.71. These results clearly demonstrate that directly optimizing
+for revenue yields significantly better outcomes than relying on MSE.
+For batching transportation loss, the empirical asymmetric revenue-centered loss function also
+delivers superior performance. In July, batching loss is $0.70 for S2 -ODE, compared to $1.16 when
+changing the loss function to MSE, representing a 39.7% increase. In August and September,
+batching loss decreases by 36.7% and 46.6%, respectively.
+4.3.2.
+
+Effects of Revenue-Centered Loss Functions on Information Presentation.
+
+Figure 7 compares the effects of our revenue-centered asymmetric loss function and traditional
+MSE loss on the presented time gap (displayed versus actual delivery time) and revenue loss. The
+top row shows time gap distributions for three methods: our S2 -ODE model with asymmetric losses
+(left), the same model architecture while replacing the loss function with MSE (middle), and the
+RRS platform’s method (right).
+The asymmetric loss model results in a wider distribution for late orders and a narrower distribution for early orders. This pattern arises from the platform’s higher penalty for early deliveries,
+prompting our model to limit early delivery occurrences and push the distribution towards later
+deliveries. In contrast, both the predictions adopted by RRS and a model trained with MSE losses
+exhibit relatively symmetric distributions of early and late deliveries. Neither of these methods
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+23
+
+(a) Non-batching transportation setting
+
+Figure 6
+
+(b) Batching transportation setting
+Revenue impact analysis of the loss function. We conduct pairwise t-tests to compare the revenue
+
+loss per order between our method and each benchmark metric. Statistical significance is denoted as follows: ∗
+signifies p < 0.05, ∗∗ signifies p < 0.01, ∗ ∗ ∗ signifies p < 0.001.
+
+incorporate the cost asymmetry between early and late deliveries, therefore, they lack the targeted
+adjustments needed to optimize revenue effectively.
+In the bottom row of Figure 7, the revenue loss distributions further highlight the effectiveness
+of our asymmetric loss model. For our model, revenue losses from early and late deliveries are more
+balanced, indicating that our model achieves an optimal trade-off between minimizing high-cost
+early deliveries and managing late deliveries. By strategically reducing the frequency of costly early
+deliveries, the model limits high-penalty occurrences.
+In comparison, the model with MSE losses, as well as the model adopted by RRS, shows a wider
+revenue loss distribution for early deliveries, indicating that it does not sufficiently account for the
+higher penalties of early timing errors. Consequently, revenue loss is significantly larger for early
+orders under the MSE model, which fails to achieve the balance that our asymmetric loss model
+offers.
+4.4.
+
+Revenue Impact Analysis of Data and Model Design
+
+We perform a revenue impact analysis to demonstrate the value of each component in the S2 ODE model. The results demonstrate the critical role of network data, dynamic components, and
+continuous-time modeling in reducing revenue losses in the home appliance retail sector. Detailed
+results can be found in Table E.3 in Appendix E.
+• Network Data: We first analyze how network data affects revenue loss and batching trans-
+
+portation loss across all months. We evaluate the performance by modifying the network structure,
+considering two scenarios: using a fully connected network and removing half of the network edges.
+
+24
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+(a) Time gap (asymmetric loss)
+
+(b) Time gap (MSE loss)
+
+(c) Time gap (RRS Estimation)
+
+(d) Revenue loss (asymmetric loss)
+(e) Revenue loss (MSE loss)
+(f) Revenue loss (RRS Estimation)
+Figure 7
+Distribution of time gap (upper panel) and revenue loss (lower panel) for S2 -ODE with asymmetric,
+MSE loss, and estimated delivery time predicted by RRS.
+
+When removing network data completely by replacing the observed networks with a fully connected network, the model exhibits worsened performance. In July, the revenue loss increases from
+$0.70 (with observed static and temporal networks) to $0.75, a relative increase of 6.92%. Similarly,
+
+the batching loss increases from $0.70 to $0.75, also a 6.06% increase. In August, removing the
+network information results in a revenue loss of $0.79, compared to $0.76 with observed network,
+a 3.06% increase. The batching loss rises from $0.76 to $0.79, a relative increase of 3.35%. In
+September, revenue loss increases from $0.71 to $0.74, a relative increase of 4.71%. The batching
+loss similarly rises by 3.15%, from $0.71 to $0.73.
+For the removal of half edges, where network sparsity is artificially introduced, the results indicate
+moderate degradation across metrics. In July, revenue loss increases from $0.70 to $0.74, a relative
+increase of 6.44%, while batching loss rises by 6.21%, from $0.70 to $0.75. In August, revenue loss
+increases by 4.22%, from $0.76 to $0.79, and batching loss rises by 5.00%, from $0.76 to $0.80. In
+September, revenue loss increases by 9.45%, from $0.71 to $0.77, while batching loss increases by
+9.03%, from $0.71 to $0.77.
+These results suggest the importance of preserving network structure in minimizing revenue
+losses, with revenue losses increasing by 3.06% to 9.45% and batching losses rising by 3.15% to
+9.03% when network data is reduced or removed.
+• Dynamic and Temporal Information: Comparing the full model with a static-only version
+
+highlights the substantial revenue losses incurred when dynamic information is removed. Switching
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+25
+
+to static data increases non-batching revenue losses by 36.55% in September (from $0.71 to $0.97
+per order), 37.48% in August (from $0.76 to $1.05), and 14.56% in July (from $0.70 to $0.80). For
+batching transportation loss, relying solely on static data led to increases of 13.81% in July (from
+$0.71 to $0.80 per order), 35.98% in August (from $0.76 to $1.03), and 34.88% in September (from
+$0.70 to $0.96). These results demonstrate that static data alone is inadequate for minimizing
+
+revenue and batching losses. Dynamic information plays a critical role, reducing losses by $0.09 to
+$0.27 per order.
+• Continuous-Time Dynamics: We next analyze the performance of the S2 -ODE model when
+
+replacing continuous-time dynamics with discrete-time dynamics, modeled using an LSTM architecture. Across all three months, this modification leads to substantial increases in revenue loss and
+batching transportation loss. In terms of revenue loss, replacing continuous-time dynamics with
+discrete-time dynamics increases losses consistently across all months. In July, the revenue loss rises
+from $0.70 (with continuous-time dynamics) to $0.74, representing a 5.68% increase. Similarly, in
+August, the revenue loss increases from $0.76 to $0.80, a relative increase of 5.32%. The largest
+impact is observed in September, where revenue loss increases by 9.27%, from $0.71 to $0.77.
+For batching transportation loss, a similar trend is observed. In July, the batching loss increases
+from $0.70 to $0.74, a 5.91% increase. In August, batching loss rises by 5.29%, from $0.76 to $0.80.
+The most significant increase is again in September, where batching loss grows by 10.31%, from
+$0.71 to $0.78.
+• Differentiating Origin and Destination Values: We next analyze the revenue impact of
+
+differentiating the embeddings for origin and destination (O/D) centers in the S2 -ODE model. In
+July, non-batching revenue loss increases from $0.70 (with differentiated embeddings) to $0.83,
+representing an 18.60% increase. Similarly, in August, revenue loss rises from $0.76 to $0.97, a
+26.97% increase. The largest performance drop occurs in September, where revenue loss grows
+by 28.02%, increasing from $0.71 to $0.91. The impact on batching transportation loss follows a
+similar pattern. In July, batching loss rises from $0.70 to $0.82, a 17.12% increase. In August,
+batching loss increases by 14.98%, from $0.76 to $0.87. In September, the batching loss grows from
+$0.71 to $0.89, a 25.73% increase.
+
+4.5.
+
+Model Interpretability Analysis
+
+We analyze the main components in the framework that allow for the modeling of the temporal
+and spatial aspects.
+4.5.1.
+
+Initial States of Delivery Centers. We first analyze the learned initial states of
+
+distribution centers. Recall that a center’s initial state is defined as the embedding of the inception
+of the dynamic process, which is the starting point from which the ODE evolves.
+
+26
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+(a) Non-batching transportation setting
+
+Figure 8
+
+(b) Batching transportation setting
+Revenue impact analysis for data and model design components. We conduct pairwise t-tests to
+
+compare the revenue loss per order between our method (S2 -ODE) and each benchmark. Statistical significance
+is denoted as follows: ∗ signifies p < 0.05, ∗∗ signifies p < 0.01, ∗ ∗ ∗ signifies p < 0.001.
+
+We begin by analyzing the correlation within the embedding of the initial states for both origin
+and destination centers (Table 1). For origin centers, we observe that the inverse distance between
+centers has a statistically significant positive effect (coefficient = 15.9363, p < 0.01). This suggests
+that as the distance between origin centers decreases, there is a significant increase in correlation,
+implying that closer centers exhibit stronger similarities in their initial states. However, for destination centers, the inverse distance effect on correlations is minimal and statistically insignificant.
+This discrepancy may arise from the greater diversity or dispersion in attributes among destination
+centers, reducing the influence of spatial proximity on initial state similarities.
+We then examine whether the initial embeddings capture information about revenue losses for
+all orders originating from origin centers (second column) or arriving at destination centers (third
+column) (Table 2). The constant term is significant for both origin and destination centers, with
+coefficients of 0.87 and 0.97, respectively (both p < 0.01), suggesting a baseline level of revenue
+loss associated with these centers, independent of embedding dimensions.
+Among the embedding dimensions, the first feature dimension has a positive and significant
+effect on revenue loss for both origin centers (coefficient = 0.03, p < 0.01) and destination centers
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+27
+
+(coefficient = 0.06, p < 0.01), indicating that this dimension captures information related to revenue loss. The second feature dimension, however, is not statistically significant for either origin or
+destination centers, with coefficients close to zero, suggesting limited predictive power regarding
+revenue loss. For the third feature dimension, the effect diverges: it is insignificant for origin centers
+but shows a significant negative effect for destination centers (coefficient = -0.16, p < 0.01), suggesting that this dimension may capture attributes linked to lower revenue losses for destination
+centers specifically.
+The adjusted R-squared values are 0.20 for origin centers and 0.57 for destination centers, with
+a higher F-statistic (21.03) for destination centers. This result suggests that the model has greater
+explanatory power in predicting revenue loss for destination centers compared to origin centers.
+The higher predictability suggests that destination centers may exhibit more stable or structured
+patterns in their attributes, which the model can effectively capture.
+Table 1
+
+Regression Results on Correlation within (ALL) Origin and Destination Centers.
+Inverse distance between centers
+Obs
+Adj. R2
+F-stat
+
+Table 2
+
+Destination Centers
+1.08 (1.85)
+1128
+-0.00
+0.34
+
+Regression Results on Embedding of Origin and Destination Centers.
+
+Constant
+First feature dimension
+Second feature dimension
+Third feature dimension
+Obs
+Adj. R2
+F-stat
+
+4.5.2.
+
+Origin Centers
+15.9363∗∗ (2.740)
+1128
+0.03
+33.82
+
+Revenue loss of Origin Centers
+
+Revenue loss of Destination Centers
+
+0.87∗∗ (0.03)
+0.03∗∗ (0.01)
+0.03(0.08)
+-0.03(0.09)
+32
+0.2
+3.65
+
+0.97∗∗ (0.02)
+0.06∗∗ (0.01)
+-0.00(0.03)
+-0.16∗∗ (0.04)
+47
+0.57
+21.03
+
+Spatial Distributions of the Revenue Losses. We next analyze the spatial dis-
+
+tribution of revenue losses caused by late arrivals at both the center and route levels, revealing
+regional patterns. In Figure 9a, where losses are aggregated at origin centers, the southern regions,
+particularly around Guangzhou and Nanning, show the highest revenue losses, as indicated by the
+large, opaque red circles. The Taiyuan center also experiences substantial losses. However, other
+coastal regions and areas in northern China display relatively lower revenue losses, suggesting that
+these regions experience fewer delays or that the financial impact of late deliveries is less severe in
+these areas.
+Figure 9b presents the aggregation of revenue losses at the route level, where the connections
+between origin and destination centers are represented by red lines. The routes involving Foshan
+
+28
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+stand out with high revenue losses, indicated by the thicker and more opaque lines connecting
+Foshan to other locations. Other prominent routes with high revenue losses can be observed connecting key northern cities such as Taiyuan and Zhengzhou. In contrast, the coastal routes and
+some routes within central China exhibit lower revenue losses, represented by thinner and more
+transparent lines. These patterns suggest that southern and inland routes tend to face more significant financial losses from late deliveries, while the coastal and northern regions, along with their
+routes, appear to have more efficient delivery processes with lower associated revenue losses.
+This spatial analysis shows that it is essential to prioritize interventions in regions and routes with
+significant financial losses. In the south, logistical efficiency around key hubs such as Guangzhou,
+Nanning, and Foshan should be improved by optimizing delivery capacity, scheduling, and real-time
+tracking of delays. For high-loss routes like those connecting Foshan, Taiyuan, and Zhengzhou,
+dynamic resource allocation and routing adjustments could minimize delays and revenue impacts.
+Additionally, investigating the success factors of coastal and northern regions—where revenue losses
+are consistently lower—could provide insights into best practices for operational coordination and
+efficiency that can be adapted to underperforming areas. By focusing efforts on high-loss areas and
+leveraging insights from successful regions, platforms can enhance the resilience and efficiency of
+their delivery systems.
+4.5.3.
+
+Dynamic Evolution of Delivery Center Latent States. In our examination of
+
+the dynamic evolution of latent states, Zt,χ = {zit,χ ∈ Rd }i∈V defined in Eqn. (12), we explore how
+these states change over time within the delivery network. To quantitatively assess this evolution,
+we compute the Mean Absolute Differences (MAD) between the initial state Z0,χ = {zi0,χ }i∈V and
+subsequent states at various time steps t. The MAD of center i is defined mathematically as:
+d
+
+1 X t,χ
+t′ ,χ
+|z − zi,k
+|,
+MADi =
+d k=1 i,k
+′
+
+t,χ
+t ,χ
+where zi,k
+and zi,k
+are the d-th entry of the latent states of center i at time t and t′ respectively;
+t,χ
+| · | takes the absolute value of the difference; d is the dimension of the latent state zi,k
+. MAD
+
+measures the magnitude of latent state changes between two temporal points.
+We compare the MAD values between latent states of future time steps Zt,χ and the initial
+latent states Z0,χ (Figure 10a). An observed increase in MAD values as time t involved underscores
+the model’s capability to capture the progressive divergence of latent states from their initial
+conditions. This trend reflects the temporal dynamics of the delivery system but also indicates the
+diminishing influence of initial states over time. This dynamic analysis highlights the advantages of
+our continuous-time modeling approach. Our model learns the dynamics of the latent states of the
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+29
+
+(a) Late arrivals aggregated at origin center
+(b) Late arrivals aggregated at OD-route
+Figure 9
+Revenue losses aggregated at centers (a) or route level (b). The transparency and radius/width is
+proportional to the revenue loss.
+
+(a) The x-axis is the time t and the y-axis is the MAD (b) Strength of attention in dynamic and static networks
+between Zt,χ and Z0,χ
+Figure 10
+
+Analysis of model dynamical components.
+
+delivery system using ODE functions, allowing it to capture the evolution of the system in cases
+where transactional data between centers is sparse or unevenly distributed over time.
+
+30
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Furthermore, we compare the attention weights on the dynamic network and the static network (Eqn. (7)) using the L2 norm of their weights: W6 [αD,l × W5Ori ] for the dynamic network and
+W6 [αSDes ,l × W4Des ] for the static network. The results indicate that attention on the dynamic network, which captures temporal variations such as fluctuating delivery times, plays a more significant
+role compared to static attention, which primarily accounts for spatial information. Nevertheless,
+both dynamic and static factors contribute to the model’s performance.
+
+5.
+
+Conclusion and Discussion
+
+In this work, we developed a spatial network-based neural ODE model in estimating and strategically presenting delivery times within the home appliance retail sector. Our proposed framework,
+S2 -ODE, effectively addresses the challenges posed by temporal irregularities and spatial interdependencies in delivery systems. Unlike conventional approaches that focus on providing the most
+accurate delivery time estimates, we account for the asymmetric costs of early and late deliveries,
+which offer a more practical framework for minimizing revenue loss. Empirical results from the
+RRS delivery case study highlight the effectiveness of incorporating temporal and spatial components in strategic information disclosure. This approach achieves a significant reduction in revenue
+losses, ranging from 38.9% to 75.4% compared to benchmark methods, corresponding to savings
+of $0.41 to $0.53 per order. To the best of our knowledge, our work is the first to develop a deep
+learning model within the platforms and transportation literature that addresses the challenge of
+continuous-time prediction on spatial networks.
+Our proposed framework extends beyond the home appliance retail sector and can be broadly
+applied to strategic delivery time display challenges across various industries, including services like
+Amazon Fresh and meal delivery platforms. These industries involve complex networks connecting
+suppliers and chain stores across multiple locations (Yu and Nagurney 2013). By leveraging our
+framework, platforms can effectively manage temporal irregularities and spatial interdependencies.
+While cost parameters may differ significantly depending on the operational context and strategic
+priorities of each platform, they can be flexibly adjusted based on empirical insights and customer
+feedback to align with service objectives. For instance, platforms specializing in perishable goods
+(Keskin et al. 2024), such as Amazon Fresh, typically incur higher costs for late deliveries. Consequently, their strategies may differ substantially from those employed by home appliance platforms
+like RRS.
+Moreover, our framework is versatile and can be adapted to objectives beyond minimizing revenue
+loss. For instance, RRS’s specialized home appliance deliveries require specific equipment and
+installation procedures. In such cases, it is crucial to provide accurate delivery time estimates not
+only to customers but also to local installation teams for effectively scheduling installation services.
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+31
+
+Both late and early deliveries can incur costs to the local labor team, which may be asymmetric
+as well. By considering socio-technical aspects in the objective function to minimize operational
+costs and leveraging the S2 -ODE framework, the company can optimize labor resource allocation
+and scheduling, and thus improve overall efficiency and service quality.
+Furthermore, the ODE structure of our framework has the potential to address a broader range
+of industrial challenges associated with intricate network structures. In inventory planning, for
+example, goods are transshipped through a network of warehouses. Thus, the delivery times may
+exhibit strong correlations between chain locations and shared resource constraints. By modeling a
+graph structure that reflects dependencies and dynamics among units, our approach can potentially
+enhance delivery time prediction and optimize inventory management strategies. Similarly, for
+ridesharing platforms, our framework can effectively model the dynamics of traffic networks. By
+providing more accurate predictions of travel times, the platform has the potential to improve
+forecasts of drivers’ availability in a continuous time regime. This, in turn, enables the optimization
+of key operational decisions, such as driver-passenger matching and route planning (Yang et al.
+2020, Banerjee et al. 2022).
+Our study and model open up numerous avenues for future research. First, the proposed framework is based on assumptions regarding the structure of spatial and temporal dynamics; that is, the
+latent state evolves according to ODEs. While this approach offers a useful approximation, it may
+not fully capture the complexities of real-world delivery operations. Future research could assess the
+impact of these assumptions on predictive accuracy and explore modifications to better align the
+model with real-world scenarios. Second, the effectiveness of our model may vary across geographic
+regions and cultural contexts due to differences in traffic conditions, infrastructure, and consumer
+behavior. Factors such as urban density and road networks can significantly influence delivery time
+dynamics and, consequently, model performance. Therefore, it is important to validate and extend
+the model’s applicability across diverse regions. Third, while our model demonstrates strong performance in the home appliance retail sector, investigating its applicability in other industries is
+intriguing. Each sector may present unique challenges and dynamics that could impact the model’s
+effectiveness. For example, e-commerce, healthcare, and food delivery involve distinct logistical
+complexities, such as varying time sensitivity, perishability, and operational constraints. It would
+be valuable to evaluate the transferability of our model to these domains, assess its generalizability,
+and identify opportunities for domain-specific enhancements.
+
+References
+Adam, H., He, P., and Zheng, F. (2023). Machine learning for demand estimation in long tail markets.
+Management Science.
+
+32
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Ban, G.-Y. and Rudin, C. (2019). The big data newsvendor: Practical insights from machine learning.
+Operations Research, 67(1):90–108.
+Banerjee, S., Freund, D., and Lykouris, T. (2022). Pricing and optimization in shared vehicle systems: An
+approximation framework. Operations Research, 70(3):1783–1805.
+Bauman, K. and Tuzhilin, A. (2022). Know thy context: parsing contextual information from user reviews
+for recommendation purposes. Information Systems Research, 33(1):179–202.
+Bauman, K., Tuzhilin, A., and Unger, M. (2024). HyperCARS: Using hyperbolic embeddings for generating hierarchical contextual situations in context-aware recommender systems. Information Systems
+Research.
+Beckley, R., Weatherspoon, C., Alexander, M., Chandler, M., Johnson, A., and Bhatt, G. S. (2013). Modeling
+epidemics with differential equations. Tennessee State University Internal Report.
+Brody, S., Alon, U., and Yahav, E. (2022). How attentive are graph attention networks?
+Bronstein, M. M., Bruna, J., Cohen, T., and Veličković, P. (2021). Geometric deep learning: Grids, groups,
+graphs, geodesics, and gauges. arXiv preprint arXiv:2104.13478.
+Chen, B. and Lee, C.-Y. (2008). Logistics scheduling with batching and transportation. European journal
+of operational research, 189(3):871–876.
+Chen, G., Huang, L., Xiao, S., Zhang, C., and Zhao, H. (2023a). Attending to customer attention: A novel
+deep learning method for leveraging multimodal online reviews to enhance sales prediction. Information
+Systems Research.
+Chen, R. T., Rubanova, Y., Bettencourt, J., and Duvenaud, D. K. (2018). Neural ordinary differential
+equations. Advances in neural information processing systems, 31.
+Chen, X., Wang, T., Thomas, B. W., and Ulmer, M. W. (2023b). Same-day delivery with fair customer
+service. European journal of operational research, 308(2):738–751.
+Coleman, M. J. (2006). Population modeling with ordinary differential equations. George Washington
+University.
+Cui, R., Lu, Z., Sun, T., and Golden, J. M. (2024). Sooner or later? promising delivery speed in online retail.
+Manufacturing & Service Operations Management, 26(1):233–251.
+de Araujo, A. C. and Etemad, A. (2021). End-to-end prediction of parcel delivery time with deep learning
+for smart-city applications. IEEE Internet of Things Journal, 8(23):17043–17056.
+Fang, Z., Long, Q., Song, G., and Xie, K. (2021). Spatial-temporal graph ode networks for traffic flow
+forecasting. In Proceedings of the 27th ACM SIGKDD conference on knowledge discovery & data
+mining, pages 364–373.
+Feng, Q., Shanthikumar, J. G., and Wu, J. (2023). Contextual data-integrated newsvendor solution with
+operational data analytics (oda). Available at SSRN 4668658.
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+33
+
+Gabel, S. and Timoshenko, A. (2022). Product choice with large assortments: A scalable deep-learning
+model. Management Science, 68(3):1808–1827.
+Gao, C., Zhang, F., Wu, G., Hu, Q., Ru, Q., Hao, J., He, R., and Sun, Z. (2021). A deep learning method for
+route and time prediction in food delivery service. In Proceedings of the 27th ACM SIGKDD Conference
+on Knowledge Discovery & Data Mining, pages 2879–2889.
+Guin, A. (2006). Travel time prediction using a seasonal autoregressive integrated moving average time series
+model. In 2006 IEEE intelligent transportation systems conference, pages 493–498. IEEE.
+Guo, X., Grushka-Cockayne, Y., and De Reyck, B. (2022). Forecasting airport transfer passenger flow using
+real-time data and machine learning. Manufacturing & Service Operations Management, 24(6):3193–
+3214.
+Guo, X., Yu, Y., Allon, G., Wang, M., and Zhang, Z. (2021). Ririshun logistics: Home appliance delivery
+data for the 2021 manufacturing & service operations management data-driven research challenge.
+Manufacturing & Service Operations Management.
+Han, J., Hu, M., and Shen, G. (2023). Deep neural newsvendor. arXiv preprint arXiv:2309.13830.
+Huang, Z., Sun, Y., and Wang, W. (2020). Learning continuous system dynamics from irregularly-sampled
+partial observations. Advances in Neural Information Processing Systems, 33:16177–16187.
+Huang, Z., Sun, Y., and Wang, W. (2021). Coupled graph ode for learning interacting system dynamics. In The 27th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining
+(SIGKDD).
+Keskin, N. B., Li, C., and Song, J.-S. (2024). The blockchain newsvendor: Value of freshness transparency
+and smart contracts. Management Science.
+Khiari, J. and Olaverri-Monreal, C. (2020). Boosting algorithms for delivery time prediction in transportation
+logistics. In 2020 International Conference on Data Mining Workshops (ICDMW), pages 251–258.
+IEEE.
+Kim, H., Park, J., and Kwon, C. (2024). A neural separation algorithm for the rounded capacity inequalities.
+INFORMS Journal on Computing.
+Kipf, T., Fetaya, E., Wang, K.-C., Welling, M., and Zemel, R. (2018). Neural relational inference for interacting systems. In International conference on machine learning, pages 2688–2697. PMLR.
+Leng, Y., Ruiz, R., and Liu, X. (2024). Interpretable recommendations and user-centric explanations with
+geometric deep learning. Available at SSRN 3696092.
+Levi, R., Pál, M., Roundy, R. O., and Shmoys, D. B. (2007). Approximation algorithms for stochastic
+inventory control models. Mathematics of Operations Research, 32(2):284–302.
+Levi, R., Perakis, G., and Uichanco, J. (2015). The data-driven newsvendor problem: New bounds and
+insights. Operations Research, 63(6):1294–1306.
+
+34
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Li, P., Que, M., and Tuzhilin, A. (2023). Dual contrastive learning for efficient static feature representation in
+sequential recommendations. IEEE Transactions on Knowledge and Data Engineering, 36(2):544–555.
+Li, P. and Tuzhilin, A. (2024). A dynamical system framework for exploring consumer trajectories in recommender system. Available at SSRN 4847168.
+Li, Y., Wu, X., Wang, J., Liu, Y., Wang, X., Deng, Y., and Miao, C. (2021). Unsupervised categorical representation learning for package arrival time prediction. In Proceedings of the 30th ACM International
+Conference on Information & Knowledge Management, pages 3935–3944.
+Ma, T., Hu, Y., Lu, Y., and Bhattacharyya, S. (2024). Customer engagement prediction on social media: A
+graph neural network method. Information Systems Research.
+Macha, M., Foutz, N. Z., Li, B., and Ghose, A. (2024). Personalized privacy preservation in consumer mobile
+trajectories. Information Systems Research, 35(1):249–271.
+Qin, Y., Wang, R., Vakharia, A. J., Chen, Y., and Seref, M. M. (2011). The newsvendor problem: Review
+and directions for future research. European Journal of Operational Research, 213(2):361–374.
+Ruan, S., Long, C., Ma, Z., Bao, J., He, T., Li, R., Chen, Y., Wu, S., and Zheng, Y. (2022). Service
+time prediction for delivery tasks via spatial meta-learning. In Proceedings of the 28th ACM SIGKDD
+Conference on Knowledge Discovery and Data Mining, pages 3829–3837.
+Russ, J. C. (2006). The image processing handbook. CRC press.
+Salari, N., Liu, S., and Shen, Z.-J. M. (2022). Real-time delivery time forecasting and promising in online
+retailing: when will your package arrive? Manufacturing & Service Operations Management, 24(3):1421–
+1436.
+Samtani, S., Zhu, H., Padmanabhan, B., Chai, Y., Chen, H., and Nunamaker Jr, J. F. (2023). Deep learning
+for information systems research. Journal of Management Information Systems, 40(1):271–301.
+Song, Y., Wang, W., and Yao, S. (2024). Customer acquisition via explainable deep reinforcement learning.
+Information Systems Research.
+Sun, C., Adamopoulos, P., Ghose, A., and Luo, X. (2022). Predicting stages in omnichannel path to purchase:
+A deep learning model. Information Systems Research, 33(2):429–445.
+Sun, Y., Teow, K. L., Heng, B. H., Ooi, C. K., and Tay, S. Y. (2012). Real-time prediction of waiting time in
+the emergency department, using quantile regression. Annals of emergency medicine, 60(3):299–308.
+Tian, H., Zheng, X., Zhao, K., Liu, M. W., and Zeng, D. D. (2022). Inductive representation learning on
+dynamic stock co-movement graphs for stock predictions. INFORMS journal on computing, 34(4):1940–
+1957.
+Unger, M., Li, P., Cohen, M. C., Brost, B., and Tuzhilin, A. (2021). Deep multi-objective multi-stakeholder
+music recommendation. NYU Stern School of Business Forthcoming.
+Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., and Polosukhin, I.
+(2017). Attention is all you need. Advances in neural information processing systems, 30.
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+35
+
+Wang, W., Li, B., Luo, X., and Wang, X. (2023). Deep reinforcement learning for sequential targeting.
+Management Science, 69(9):5439–5460.
+Wang, Y., Currim, F., and Ram, S. (2022). Deep learning of spatiotemporal patterns for urban mobility
+prediction using big data. Information Systems Research, 33(2):579–598.
+Wang, Y., Yahav, I., and Padmanabhan, B. (2024). Smart testing with vaccination: A bandit algorithm for
+active sampling for managing covid-19. Information Systems Research, 35(1):120–144.
+Wu, F. and Wu, L. (2019). DeepETA: a spatial-temporal sequential neural network model for estimating time
+of arrival in package delivery system. In Proceedings of the AAAI conference on artificial intelligence,
+volume 33, pages 774–781.
+Xie, J., Zhang, Z., Liu, X., and Zeng, D. (2021). Unveiling the hidden truth of drug addiction: A social media
+approach using similarity network-based deep learning. Journal of Management Information Systems,
+38(1):166–195.
+Yang, H., Qin, X., Ke, J., and Ye, J. (2020). Optimizing matching time interval and matching radius in
+on-demand ride-sourcing markets. Transportation Research Part B: Methodological, 131:84–105.
+Yang, K., Lau, R. Y., and Abbasi, A. (2023). Getting personal: a deep learning artifact for text-based
+measurement of personality. Information Systems Research, 34(1):194–222.
+Yin, J., Wang, Z., Feng, Y. K., and Liu, Y. (2022). Modeling behavioral dynamics in digital content consumption: An attention-based neural point process approach with applications in video games. Marketing
+Science, Forthcoming.
+Yu, B., Yin, H., and Zhu, Z. (2017). Spatio-temporal graph convolutional networks: A deep learning framework for traffic forecasting. arXiv preprint arXiv:1709.04875.
+Yu, M. and Nagurney, A. (2013). Competitive food supply chain networks with application to fresh produce.
+European Journal of Operational Research, 224(2):273–282.
+Zhang, D., Zhou, L., Tao, J., Zhu, T., and Gao, G. (2024a). Ketch: A knowledge-enhanced transformer-based
+approach to suicidal ideation detection from social media content. Information Systems Research.
+Zhang, H., Zhao, X., Fang, X., and Chen, B. (2024b). Proactive resource request for disaster response: A
+deep learning-based optimization model. Information Systems Research, 35(2):528–550.
+Zhang, L., Wu, X., Liu, Y., Zhou, X., Cao, Y., Xu, Y., Cui, L., and Miao, C. (2023). Estimating package
+arrival time via heterogeneous hypergraph neural network. Expert Systems with Applications, page
+121740.
+Zhou, F., Li, L., Zhang, K., and Trajcevski, G. (2021). Urban flow prediction with spatial–temporal neural
+odes. Transportation Research Part C: Emerging Technologies, 124:102912.
+Zhou, J., Cui, G., Hu, S., Zhang, Z., Yang, C., Liu, Z., Wang, L., Li, C., and Sun, M. (2020). Graph neural
+networks: A review of methods and applications. AI Open, 1:57–81.
+
+36
+
+Appendix A:
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Notation
+Table 3
+
+Notation for S2 -ODE.
+
+Notation
+
+Meaning
+
+D
+S
+χ
+m
+d
+d1
+d2
+d′
+X
+X t ∈ RN ×d1
+Gm
+Gt,m
+V
+E t,m
+At,m ∈ RN ×N
+m
+wj(t)→i(t)
+∈ R1
+χ
+d
+hi(t) ∈ R
+1
+em,l
+j(t)→i(t) ∈ R
+m,l
+αj(t)→i(t) ∈ R1
+zit,χ ∈ Rd
+t,Ori→Des
+zj→i
+∈ Rd
+t
+ξk,j→i ∈ Rd2
+t
+yk,j→i
+∈ R1
+t
+ŷk,j→i ∈ R1
+
+Dynamic graph
+Static graph
+Type of centers, Ori or Des
+Type of graphs, D, SOri , and SDes
+Dimensions of hidden layers
+Dimensions of features of centers
+Dimensions of features of orders
+Dimensions of output embedding of edge
+Trajectory sequence
+Features of centers at time t
+Snapshot sequence of graphs of type m
+Graphs of type m at time t
+Set of centers
+Set of edges at time t of graph type m
+Weighted trajectory matrix of graph Gt,m
+The j − i entry of At,m
+Latent representations of center i of center type χ
+Encoded influence between center j and i of graph type m at layer l
+Attention score between center j and i of graph type m at layer l
+Latent dynamics of center i of type χ at time t
+Latent dynamics of delivery route from j to i
+Features of the k-th order in the delivery route from j to i
+True delivery time of the k-th order in the delivery route from j to i
+Predicted delivery time of the k-th order in the delivery route from j to i
+
+Table 4
+
+b
+W1
+W2
+W3
+W4
+W5
+W6
+W7
+Wy
+Wz
+
+Rd
+Rd×(d+1)
+R2d×d
+R1×d
+Rd×d
+Rd×d
+R2d×d
+Rd×d
+′
+Rd×d
+Rd×d
+
+Parameters for S2 -ODE
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Appendix B:
+
+37
+
+Preliminaries of Ordinary Differential Equations
+
+In multi-agent dynamical systems, ODEs have been employed to depict how the state of a system changes
+over continuous time. To understand continuous-time dynamics, let us start with a discrete-time system. A
+discrete-time system’s evolution can be modeled as
+zt+1 = zt + ft (zt ; θt ),
+
+(15)
+
+where zt represents the hidden state at time t; ft (zt ; θt ) is a function parameterized by θt describing the
+dynamics at time t. In particular, z0 represents the initial state. For example, in the population growth
+model, zt denotes the population at time t. Equation (15) describes the change in population from time t to
+t + 1 using the function ft (zt ; θt ).
+When the time step changes to a smaller gap ∆t, the dynamics of the state are captured as
+zt+∆t − zt
+= ft (zt ; θt ) .
+∆t
+To pass to continuous time variables, we take an infinitesimal change of time t. That is, by letting ∆t go to
+zero, we can use the following differential equation to model the system evolution:
+dzt
+= ft (zt ; θt ).
+dt
+
+(16)
+
+In the population growth model, for example, ft (zt ; θt ) can be interpreted as the increase rate at time t
+(Coleman 2006). Starting from the initial state z0 , zT is computed as the solution to the ODE, where T
+represents the time step that we aim to predict:
+Z T
+zT =
+
+z0
+|{z}
+
+initial state
+
++
+0
+
+ft (zt ; θ)
+| {z }
+
+dt .
+
+(17)
+
+dynamics at time t
+
+The initial state z0 and the differential equation ft (zt ; θ) are the two key components of an ordinary differential equation.
+Recently, Chen et al. (2018) introduced neural ordinary differential equations (Neural ODEs), which leverage neural networks to parameterize ODE functions, enabling the learning of these functions directly from
+data. In the limit of adding more layers and taking smaller steps, they parameterize the continuous dynamics
+of hidden units using ODEs specified by a neural network. In particular, ft (zt ; θt ) is an (unknown) kernel
+function, which is some dense or convolutional non-linear function parameterized by θt . This kernel function
+will be learned from the data.
+
+Appendix C:
+
+Details of Revenue-based Reconstruction Loss
+
+In this section, we elaborate on how the revenue-based reconstruction loss functions as an Evidence Lower
+Bound (ELBO).
+Given the original graph G, apply a mapping f : R → R on the edge weight of G, i.e., wj (t)→i(t) . Then we
+can construct a new graph G̃, with weights w̃j (t)→i(t) = f (wj (t)→i(t) ).
+We conduct the following analysis for each (j(t), i(t)) pair. For ease of notation, let w̃ = w̃j (t)→i(t) . Since
+node-level features are aggregated from edge-level features, edge weights are sufficient to represent all the
+information in the graph, that is, qϕ (Z0 |w) is equivalent to qϕ (Z0 |G). Assume latent states Z0 have prior
+
+38
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+distribution Z0 ∼ N (0, 1), and posterior distribution qϕ (Z0 |w̃), which is also a normal distribution N (µ, σ 2 ).
+Furthermore, we assume that pθ (w̃|Z0 ) is a combination of two half normal distributions to allow asymmetry,
+√
+√
+
+
+
+
+2
+(w̃ − µ′ )2
+2
+(w̃ − µ′ )2
+0
+√
+′ +
+pθ (w̃|Z ) = √ exp −
+exp
+−
+1
+1w̃≤µ′ .
+(18)
+w̃>µ
+2σ12
+2σ22
+σ1 π
+σ2 π
+where µ′ , σ1 , σ2 are parameters.
+We want to maximize the log-likelihood of w̃, then we have
+log pθ (w̃) = ℓ(pθ , qϕ ) + DKL (qϕ , pθ )
+≥ ℓ(pθ , qϕ )
+Z
+pθ (w̃, Z0 ) 0
+= qϕ (Z0 |w̃)log
+dZ
+qϕ (Z0 |w̃)
+Z
+pθ (w̃|Z0 )p(Z0 ) 0
+dZ
+= qϕ (Z0 |w̃)log
+qϕ (Z0 |w̃)
+Z
+Z
+p(Z0 )
+0
+= qϕ (Z0 |w̃)log
+dZ
++
+qϕ (Z0 |w̃)log pθ (w̃|Z0 )dZ0
+qϕ (Z0 |w̃)
+= −DKL (qϕ , p) + Eqϕ [log pθ (w̃|Z0 )].
+Since the density function of w̃ conditional on Z0 is given by Equation (18), we can rewrite the reconstruction loss term as
+m
+
+Eqϕ [log pθ (w̃|Z0 )] ≈
+
+1 X
+log pθ (w̃|Z0i )
+m i=1
+
+√
+√
+m
+
+
+1 X (w̃ − µ′ )2
+(w̃ − µ′ )2
+2
+2
+√
+√
+′ −
+′ +
+′ + log
+′ .
+=
+−
+1
+1
+log
+1
+1
+w̃>µ
+w̃≤µ
+w̃>µ
+w̃≤µ
+m i=1
+2σ12
+2σ22
+σ1 π
+σ2 π
+Furthermore, σ1 and σ2 can be any positive number. Specifically, appropriate choices of σ1 and σ2 allow 2σ1 2
+1
+
+and 2σ1 2 to correspond to the penalties for early and late orders, respectively.
+2
+
+Appendix D:
+
+Analysis of the Importance of Spatially Proximate Centers
+
+We next analyze the importance of adding information about spatial neighbors. The goal is to understand
+whether the interconnectivity within the delivery network is necessary to refine the accuracy of delivery time
+forecasts. Our refined analysis incorporates a likelihood ratio test to evaluate the contribution of spatial
+network data. The statistic of the likelihood ratio test 10677.73 with a corresponding p−value is 0.00 allows
+us to reject the null hypothesis, which refers to the fit of the time series model without spatial information
+the same as the model with spatial information. It indicates the necessity of adopting the spatially informed
+models over traditional time series methods. Crucially, our investigation studies the influence of delays at
+neighboring centers, both at the origins and destinations of deliveries. The regression analysis, applied to
+residuals after accounting for known predictors like historical delivery time and order volumes, demonstrates
+the significance of spatially proximate center delays. With coefficients that are statistically significant, our
+results highlight the substantial impact that the disruptions in neighboring centers have on overall delivery
+efficiency.
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Table 5
+
+First regression on exogenous variable
+
+Previous delivery time
+Number of orders processed in origin center
+Number of orders processed in destination center
+Obs
+Adj. R2
+F-stat
+
+Table 6
+
+E.1.
+
+Delivery time
+0.84∗∗ (0.00)
+0.67∗∗ (0.01)
+3.13∗∗ (0.03)
+281866
+0.75
+275826.58
+
+Second regression on residual
+
+Spatial information of destination center
+Spatial information of origin center
+Obs
+Adj. R2
+F-stat
+
+Appendix E:
+
+39
+
+Residual of first regression
+0.01∗∗ (0.00)
+0.01∗∗ (0.00)
+281866
+0.02
+3381.03
+
+Additional Results
+
+Spatial and Origin-Destination Delay Correlation Analysis
+
+We present spatial and origin-destination delay correlation analysis in Figure E1. The green bins represent
+the correlation of delays between origin and destination centers, showing how delays at the origin center
+influence the delivery times at the destination. The concentration of green bins around 0.2 suggests that, in
+many cases, there doesn’t exist very strong relationship between delays at the origin and the corresponding
+delays at the destination. However, the density curve for origin-destination pairs (the blue line) indicates that
+while most correlations are clustered near 0.2, a small number of origin-destination pairs exhibit stronger
+correlations above 0.6, as seen in the broad tail of the distribution. The reason is that some distribution
+centers serve as origin and destination center at the same time.
+In contrast, the yellow bins represent the correlation of delays between each center and its neighboring
+centers. The density curve for spatial correlations (the orange line) is more concentrated, indicating the most
+delay correlations between neighboring centers is around 0.25 while there is a peak at 0.5. This suggests
+that some centers experience delays that are strongly correlated with their neighbors, likely due to shared
+operational or geographical factors, while other centers show weaker correlations with their neighbors.
+Overall, the figure highlights that spatial information tends to have a broader impact on delay correlations
+compared to the more localized effect of origin-destination delays. This suggests that delays within the
+network are more likely to be influenced by neighboring centers than by the specific origin-destination pair.
+
+40
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Figure E1
+
+Figure E2
+
+E.2.
+
+Correlation of delays.
+
+Decay of temporal delays via (Partial) Autocorrelation Analysis.
+
+Performance Comparison with Benchmarks
+
+We present the performance comparisons with benchmarks in Table E3–E3b.
+
+41
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Table E3
+
+Models1
+MAPE2
+CQRF
+SAA
+DNN
+Regression Tree
+Quantile Regression
+AdaBoost
+Gradient Boosting
+OD-TTE
+NRI
+CG-ODE
+H2 GNN
+S2 -ODE
+
+0.4968
+0.8893
+0.4165
+0.4931
+0.4658
+0.8072
+0.4707
+0.4560
+0.3465
+0.3986
+0.4824
+0.3079
+
+July
+Revenue
+loss ($)
+1.5501
+2.7668
+1.2566
+1.5286
+1.2440
+2.6977
+1.4845
+1.3384
+0.9707
+1.1081
+1.5481
+0.6991
+
+Performance on different metrics
+(a) Performance Evaluations
+Batching
+loss ($)
+1.5226
+2.7274
+1.2556
+1.5137
+1.2554
+2.6629
+1.5086
+1.3225
+1.0348
+1.1451
+1.5181
+0.7025
+
+MAPE
+0.4796
+0.8245
+0.4141
+0.5551
+0.4426
+0.8949
+0.4987
+0.4291
+0.3745
+0.4446
+0.5843
+0.3294
+
+August
+Revenue
+loss ($)
+1.6298
+2.6836
+1.3806
+1.9349
+1.2019
+3.2337
+1.7225
+1.3150
+1.2844
+1.2414
+2.1383
+0.7626
+
+Batching
+loss ($)
+1.7548
+2.6863
+1.3615
+1.9181
+1.2123
+3.2101
+1.7061
+1.2996
+1.2556
+1.5112
+2.5319
+0.7604
+
+0.6303
+0.9390
+0.5476
+0.6750
+0.4946
+1.0702
+0.6105
+0.4545
+0.3522
+0.4372
+0.4688
+0.3165
+
+September
+Revenue
+Batching
+loss ($)
+loss ($)
+2.1438
+2.2003
+2.9640
+2.9399
+1.7747
+1.7408
+2.2033
+2.1834
+1.3299
+1.3202
+3.7450
+3.7220
+2.0254
+2.0238
+1.4158
+1.3952
+1.3367
+1.3691
+1.2401
+1.7951
+1.4622
+1.5394
+0.7069
+0.7090
+
+MAPE
+(%)
+99.15
+196.68
+73.02
+113.27
+56.27
+238.14
+92.89
+43.6
+11.28
+38.14
+48.12
+
+September
+Revenue
+Batching
+loss (%)
+loss (%)
+203.27
+210.34
+319.3
+314.65
+151.05
+145.53
+211.68
+207.95
+88.13
+86.21
+429.78
+424.96
+186.52
+185.44
+100.28
+96.78
+89.09
+93.1
+75.43
+153.19
+106.85
+117.12
+
+MAPE
+
+(b) Percentage Differences Relative to S2 -ODE
+Models
+CQRF
+SAA
+DNN
+Regression Tree
+Quantile Regression
+AdaBoost
+Gradient Boosting
+OD-TTE
+NRI
+CG-ODE
+H2 GNN
+
+E.3.
+
+MAPE
+(%)
+61.35
+188.83
+35.27
+60.15
+51.28
+162.16
+52.87
+48.1
+12.54
+29.46
+56.67
+
+July
+Revenue
+loss (%)
+121.73
+295.77
+79.75
+118.65
+77.94
+285.88
+112.34
+91.45
+38.85
+58.5
+121.44
+
+Batching
+loss (%)
+116.74
+288.24
+78.73
+115.47
+78.7
+279.06
+114.75
+88.26
+47.3
+63.0
+116.1
+
+MAPE
+(%)
+45.6
+150.3
+25.71
+68.52
+34.37
+171.68
+51.4
+30.27
+13.69
+34.97
+77.38
+
+August
+Revenue
+loss (%)
+113.72
+251.9
+81.04
+153.72
+57.61
+324.04
+125.87
+72.44
+68.42
+62.79
+180.4
+
+Batching
+loss (%)
+130.77
+253.27
+79.05
+152.25
+59.43
+322.16
+124.37
+70.91
+65.12
+98.74
+232.97
+
+Ablation Studies on Economic Values
+
+We present the ablation analysis on revenue loss for data and model components design in Section 4.4 in
+Tables E4– E4b.
+
+1
+
+CQRF (Salari et al. 2022), SAA (Guin 2006), DNN (Gao et al. 2021), Regression Tree (Guo et al. 2022), Quantile Regression (Sun et al. 2012), AdaBoost (Khiari and Olaverri-Monreal 2020), NRI (Kipf et al. 2018), Gradient
+Boosting (Khiari and Olaverri-Monreal 2020), OD-TTE (de Araujo and Etemad 2021), NRI (Kipf et al. 2018),
+CG-ODE (Huang et al. 2021), H2 GNN (Zhang et al. 2023)
+2
+
+MAPE stands for the mean absolute percentage error of predictions relative to the actual delivery time.
+
+42
+
+Junyu Cao, Yan Leng, Hao Wang: Revenue-Centered Delivery Time Presentation on Platforms
+
+Table E4
+Ablation Studies
+(a) Performance Evaluations
+Models
+MAPE
+S2 -ODE
+Trained with MSE
+Fully Connected Network
+Remove Half Edges
+Same O/D Embedding
+Discrete Dynamics
+Static Network
+
+0.3079
+0.3894
+0.3301
+0.3250
+0.3094
+0.3134
+0.3060
+
+July
+Revenue
+loss ($)
+0.6991
+1.1268
+0.7475
+0.7441
+0.8291
+0.7388
+0.8009
+
+Batching
+loss ($)
+0.7025
+1.1580
+0.7451
+0.7461
+0.8228
+0.7440
+0.7995
+
+MAPE
+0.3294
+0.4443
+0.3314
+0.3417
+0.3382
+0.3327
+0.3661
+
+August
+Revenue
+loss ($)
+0.7626
+1.3893
+0.7859
+0.7948
+0.9683
+0.8032
+1.0484
+
+Batching
+loss ($)
+0.7604
+1.1968
+0.7859
+0.7984
+0.8743
+0.8006
+1.0340
+
+0.3165
+0.5894
+0.3353
+0.3392
+0.3279
+0.3304
+0.3422
+
+September
+Revenue
+Batching
+loss ($)
+loss ($)
+0.7069
+0.7090
+1.7070
+1.3293
+0.7402
+0.7313
+0.7737
+0.7730
+0.9050
+0.8914
+0.7724
+0.7821
+0.9653
+0.9563
+
+MAPE
+(%)
+86.22
+5.94
+7.17
+3.6
+4.39
+8.12
+
+September
+Revenue
+Batching
+loss (%)
+loss (%)
+141.48
+87.49
+4.71
+3.15
+9.45
+9.03
+28.02
+25.73
+9.27
+10.31
+36.55
+34.88
+
+MAPE
+
+(b) Percentage Differences Relative to S2 -ODE
+Models
+Trained with MSE
+Fully Connected Network
+Remove Half Edges
+Same O/D Embedding
+Discrete Dynamics
+Static Network
+
+MAPE
+(%)
+26.47
+7.21
+5.55
+0.49
+1.79
+-0.62
+
+July
+Revenue
+loss (%)
+61.18
+6.92
+6.44
+18.6
+5.68
+14.56
+
+Batching
+loss (%)
+64.84
+6.06
+6.21
+17.12
+5.91
+13.81
+
+MAPE
+(%)
+34.88
+0.61
+3.73
+2.67
+1.0
+11.14
+
+August
+Revenue
+loss (%)
+82.18
+3.06
+4.22
+26.97
+5.32
+37.48
+
+Batching
+loss (%)
+57.39
+3.35
+5.0
+14.98
+5.29
+35.98
+
+
